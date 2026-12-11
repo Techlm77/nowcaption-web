@@ -84,12 +84,13 @@ els.upperInput.addEventListener('change', () => changeSetting('upper', els.upper
 els.dimInput.addEventListener('change', () => changeSetting('dim', els.dimInput.checked));
 els.awakeInput.addEventListener('change', () => changeSetting('awake', els.awakeInput.checked));
 
-// ---- caption size: follows the caption area, in this window, the floating one and the second screen ----
-// The text size comes from the width (a chosen number of letters a line, as captions on television keep
-// to about 32 to 42), but never so big that fewer than two lines fit the height; the lines shown are as
-// many whole lines as fit (or the number chosen). It is worked out again whenever the area changes size.
+// ---- caption size: from the Size setting and the screen; the window decides how much fits -----------
+// The letters keep their size when a window is resized: a wider window holds more words a line, a taller
+// one more lines. The size is a share of the height of the screen the window is on, so a projector shows
+// bigger letters than a laptop at the same setting. Only a window too small for two lines (or the chosen
+// number) makes them smaller, and a very narrow one keeps at least about twelve letters a line.
 const SIZE_NAMES = ['Smallest', 'Smaller', 'Small', 'Medium-small', 'Medium', 'Medium-large', 'Large', 'Larger', 'Largest'];
-const LETTERS = [80, 70, 62, 55, 48, 42, 36, 31, 26];  // letters a line for each size step
+const SIZE_SHARE = [0.025, 0.03, 0.035, 0.042, 0.05, 0.06, 0.07, 0.08, 0.09];  // of the screen's height
 const LETTER_EM = 0.53;  // the average letter's width, in em, of the caption lettering
 const fitted = new Set();
 
@@ -101,10 +102,12 @@ function fitCaptions(box) {
   const w = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const h = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
   if (w <= 0 || h <= 0) return;
-  const lh = 1.22, letters = LETTERS[settings.textSize] || 48;
-  const small = view.matchMedia('(pointer: coarse)').matches ? 22 : 16;
-  let size = w / (letters * LETTER_EM);
-  size = Math.min(size, h / ((settings.fill ? 2 : settings.lines) * lh));  // at least two lines (or the chosen ones) fit
+  const lh = 1.22;
+  const small = view.matchMedia('(pointer: coarse)').matches ? 22 : 14;
+  const screenH = (view.screen && view.screen.height) || view.innerHeight;
+  let size = screenH * (SIZE_SHARE[settings.textSize] || 0.05);
+  size = Math.min(size, h / ((settings.fill ? 2 : settings.lines) * lh));  // two lines (or the chosen ones) fit
+  size = Math.min(size, w / (12 * LETTER_EM));                             // about twelve letters a line at least
   size = Math.max(small, Math.min(size, 220));
   box.style.setProperty('--cap-size', size.toFixed(1) + 'px');
   // The height of one line as this browser lays it out (Firefox rounds line boxes, so 1.22 × the size is
@@ -828,7 +831,8 @@ let pipWindow = null;
 async function toggleFloat() {
   if (pipWindow && !pipWindow.closed) { pipWindow.close(); return; }
   const width = Math.min(1000, screen.availWidth - 40);
-  const height = 180;  // about three lines at the start; the captions follow any size it is given
+  const size = Math.max(14, screen.height * (SIZE_SHARE[settings.textSize] || 0.05));
+  const height = Math.round(size * 1.22 * 3 + 30);  // three lines at the chosen size; resize it for more
   let onTop = true, win;
   if (window.documentPictureInPicture) {
     win = await window.documentPictureInPicture.requestWindow({width, height});
