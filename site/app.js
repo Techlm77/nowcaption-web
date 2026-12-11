@@ -244,8 +244,8 @@ function renderLanguages() {
   els.langsEmpty.hidden = els.langList.children.length > 0;
 }
 
-// The first screen of a first visit: every language as a tile, in its own name, the browser's own language
-// first. Chosen once; "Change" on the start card (or Display settings) brings the tiles back.
+// The first screen of a first visit: every language as a tile, in its own name, A to Z by its English name;
+// the browser's own language is marked. Chosen once; "Change" on the start card (or Display settings) brings the tiles back.
 function browserLanguage() {
   for (const tag of navigator.languages || [navigator.language || 'en']) {
     const code = String(tag).toLowerCase().split('-')[0];
@@ -259,8 +259,7 @@ function renderLanguageGrid() {
   const grid = els.langGrid;
   grid.textContent = '';
   const suggested = browserLanguage();
-  const order = [...languages].sort((a, b) =>
-    (b.code === suggested) - (a.code === suggested) || (b.code === 'en') - (a.code === 'en') || a.name.localeCompare(b.name));
+  const order = [...languages].sort((a, b) => a.name.localeCompare(b.name, 'en'));  // A to Z by English name
   for (const l of order) {
     const b = document.createElement('button');
     b.type = 'button';
