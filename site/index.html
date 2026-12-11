@@ -119,12 +119,16 @@
     </div>
     <fieldset class="field">
       <legend>Text size</legend>
-      <label class="check"><input type="checkbox" id="fitInput"> As large as fits the screen</label>
       <label class="range"><span class="row">Size <output id="sizeOut"></output></span>
-        <input type="range" id="sizeInput" min="24" max="160" step="2"></label>
+        <input type="range" id="sizeInput" min="0" max="8" step="1"></label>
+      <p class="hint small">The text follows the window: wider or taller and it grows, more lines when there is room.</p>
     </fieldset>
-    <label class="field range"><span class="row">Lines shown <output id="linesOut"></output></span>
-      <input type="range" id="linesInput" min="1" max="6" step="1"></label>
+    <fieldset class="field">
+      <legend>Lines</legend>
+      <label class="check"><input type="checkbox" id="fillInput"> As many as fit</label>
+      <label class="range"><span class="row">Lines shown <output id="linesOut"></output></span>
+        <input type="range" id="linesInput" min="1" max="8" step="1"></label>
+    </fieldset>
     <fieldset class="field">
       <legend>Colours</legend>
       <div class="swatches" id="themeChoices">

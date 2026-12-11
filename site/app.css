@@ -30,7 +30,7 @@
 
   /* captions: app.js sets these from the display settings */
   --cap-font: var(--ui-font);
-  --cap-size: 64px;          /* used when "as large as fits" is off */
+  --cap-size: 48px;          /* set by app.js from the caption area's size (fitCaptions) */
   --cap-lines: 3;
   --cap-lh: 1.22;
   --cap-weight: 600;
@@ -147,9 +147,7 @@ button.primary[disabled] { opacity: .55; cursor: default; filter: none; }
 }
 /* as large as fits: the chosen lines fill the height, but never more than about 36 letters a line
    (television captions are 32 to 42), so a wide screen does not make lines too long to follow */
-:root.fit .caption-text {
-  font-size: min(calc(100cqh / (var(--cap-lines) * var(--cap-lh))), max(calc(100cqw / 19), 30px));
-}  /* on a phone the 36-letter cap would make the text small: at least 30 px there (about 22 letters a line) */
+
 .caption-inner { flex: none; }
 .caption-text .older { opacity: var(--cap-older); transition: opacity .3s; }
 
@@ -216,6 +214,7 @@ button.big { font-size: 19px; padding: 14px 34px; border-radius: 12px; margin-to
 .empty { color: var(--ui-dim); margin: 0; }
 .panel-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .hint { margin: 0; color: var(--ui-dim); line-height: 1.45; }
+.hint.small { font-size: 13px; }
 .word-form { display: grid; gap: 10px; }
 .word-form label { display: grid; gap: 5px; color: var(--ui-dim); font-size: 13px; }
 .word-form input { max-width: none; font-size: 15px; color: var(--ui-text); background: var(--ui-bg); }

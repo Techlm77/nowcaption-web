@@ -18,7 +18,7 @@ const els = {
   copyBtn: $('copyBtn'), saveBtn: $('saveBtn'), clearBtn: $('clearBtn'),
   wordsPanel: $('wordsPanel'), wordForm: $('wordForm'), heardInput: $('heardInput'), writeInput: $('writeInput'),
   wordList: $('wordList'), wordsEmpty: $('wordsEmpty'),
-  settingsPanel: $('settingsPanel'), fitInput: $('fitInput'), sizeInput: $('sizeInput'), sizeOut: $('sizeOut'),
+  settingsPanel: $('settingsPanel'), fillInput: $('fillInput'), sizeInput: $('sizeInput'), sizeOut: $('sizeOut'),
   linesInput: $('linesInput'), linesOut: $('linesOut'), themeChoices: $('themeChoices'), fontChoices: $('fontChoices'),
   boldInput: $('boldInput'), centreInput: $('centreInput'), upperInput: $('upperInput'), dimInput: $('dimInput'),
   awakeInput: $('awakeInput'),
@@ -26,7 +26,7 @@ const els = {
 };
 
 // ---- settings -------------------------------------------------------------------------------------
-const DEFAULTS = {fit: true, size: 64, lines: 3, theme: 'dark', font: 'legible', bold: false, centre: false,
+const DEFAULTS = {textSize: 4, fill: true, lines: 3, theme: 'dark', font: 'legible', bold: false, centre: false,
                   upper: false, dim: true, awake: true, source: 'mic', micId: '', fixes: []};
 const settings = Object.assign({}, DEFAULTS);
 try { Object.assign(settings, JSON.parse(localStorage.getItem('nowcaption-web') || '{}')); } catch (e) { /* none */ }
@@ -37,9 +37,6 @@ function saveSettings() {
 
 function applySettings(doc = document) {
   const root = doc.documentElement, set = (k, v) => root.style.setProperty(k, v);
-  root.classList.toggle('fit', !!settings.fit);
-  set('--cap-size', settings.size + 'px');
-  set('--cap-lines', settings.lines);
   set('--cap-weight', settings.bold ? 800 : 600);
   set('--cap-align', settings.centre ? 'center' : 'left');
   set('--cap-transform', settings.upper ? 'uppercase' : 'none');
@@ -49,12 +46,12 @@ function applySettings(doc = document) {
 }
 
 function showSettings() {
-  els.fitInput.checked = settings.fit;
-  els.sizeInput.value = settings.size;
-  els.sizeInput.disabled = settings.fit;
-  els.sizeOut.textContent = settings.fit ? 'fits the screen' : settings.size + ' px';
+  els.sizeInput.value = settings.textSize;
+  els.sizeOut.textContent = SIZE_NAMES[settings.textSize] || '';
+  els.fillInput.checked = settings.fill;
   els.linesInput.value = settings.lines;
-  els.linesOut.textContent = settings.lines;
+  els.linesInput.disabled = settings.fill;
+  els.linesOut.textContent = settings.fill ? 'as many as fit' : settings.lines;
   for (const b of els.themeChoices.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.theme === settings.theme));
   for (const b of els.fontChoices.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.font === settings.font));
   els.boldInput.checked = settings.bold;
@@ -71,11 +68,12 @@ function changeSetting(key, value) {
   if (pipWindow) applySettings(pipWindow.document);
   if (screenWindow && !screenWindow.closed) applySettings(screenWindow.document);
   showSettings();
+  fitAll();
   if (key === 'awake') keepAwake(running && value);
 }
 
-els.fitInput.addEventListener('change', () => changeSetting('fit', els.fitInput.checked));
-els.sizeInput.addEventListener('input', () => changeSetting('size', +els.sizeInput.value));
+els.sizeInput.addEventListener('input', () => changeSetting('textSize', +els.sizeInput.value));
+els.fillInput.addEventListener('change', () => changeSetting('fill', els.fillInput.checked));
 els.linesInput.addEventListener('input', () => changeSetting('lines', +els.linesInput.value));
 els.themeChoices.addEventListener('click', (e) => { const b = e.target.closest('[data-theme]'); if (b) changeSetting('theme', b.dataset.theme); });
 els.fontChoices.addEventListener('click', (e) => { const b = e.target.closest('[data-font]'); if (b) changeSetting('font', b.dataset.font); });
@@ -84,6 +82,43 @@ els.centreInput.addEventListener('change', () => changeSetting('centre', els.cen
 els.upperInput.addEventListener('change', () => changeSetting('upper', els.upperInput.checked));
 els.dimInput.addEventListener('change', () => changeSetting('dim', els.dimInput.checked));
 els.awakeInput.addEventListener('change', () => changeSetting('awake', els.awakeInput.checked));
+
+// ---- caption size: follows the caption area, in this window, the floating one and the second screen ----
+// The text size comes from the width (a chosen number of letters a line, as captions on television keep
+// to about 32 to 42), but never so big that fewer than two lines fit the height; the lines shown are as
+// many whole lines as fit (or the number chosen). It is worked out again whenever the area changes size.
+const SIZE_NAMES = ['Smallest', 'Smaller', 'Small', 'Medium-small', 'Medium', 'Medium-large', 'Large', 'Larger', 'Largest'];
+const LETTERS = [80, 70, 62, 55, 48, 42, 36, 31, 26];  // letters a line for each size step
+const LETTER_EM = 0.53;  // the average letter's width, in em, of the caption lettering
+const fitted = new Set();
+
+function fitCaptions(box) {
+  const text = box.querySelector('.caption-text');
+  if (!text) return;
+  const style = box.ownerDocument.defaultView.getComputedStyle(box);
+  const w = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  const h = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+  if (w <= 0 || h <= 0) return;
+  const lh = 1.22, letters = LETTERS[settings.textSize] || 48;
+  const small = box.ownerDocument.defaultView.matchMedia('(pointer: coarse)').matches ? 22 : 16;
+  let size = w / (letters * LETTER_EM);
+  size = Math.min(size, h / ((settings.fill ? 2 : settings.lines) * lh));  // at least two lines (or the chosen ones) fit
+  size = Math.max(small, Math.min(size, 220));
+  const lines = settings.fill ? Math.max(1, Math.floor(h / (size * lh))) : settings.lines;
+  box.style.setProperty('--cap-size', size.toFixed(1) + 'px');
+  box.style.setProperty('--cap-lines', lines);
+}
+
+function watchCaptions(box) {
+  const view = box.ownerDocument.defaultView;
+  const observer = new view.ResizeObserver(() => fitCaptions(box));
+  observer.observe(box);
+  fitted.add(box);
+  fitCaptions(box);
+  view.addEventListener('pagehide', () => { observer.disconnect(); fitted.delete(box); });
+}
+
+function fitAll() { for (const box of fitted) fitCaptions(box); }
 
 // ---- side panels ----------------------------------------------------------------------------------
 const PANELS = [[els.transcriptPanel, els.transcriptBtn], [els.wordsPanel, els.wordsBtn], [els.settingsPanel, els.settingsBtn]];
@@ -522,7 +557,7 @@ floatNote.innerHTML = '<h1>The captions are floating</h1><p class="sub"></p>';
 async function toggleFloat() {
   if (pipWindow) { pipWindow.close(); return; }
   const width = Math.min(1200, screen.availWidth - 40);
-  const height = Math.max(120, Math.round(width / 19 * 1.22 * 2 + 24));  // two lines at the largest size
+  const height = Math.max(140, Math.min(320, Math.round(width / ((LETTERS[settings.textSize] || 48) * LETTER_EM) * 1.22 * 3 + 24)));  // about three lines
   let onTop = true;
   if ('documentPictureInPicture' in window) {
     pipWindow = await documentPictureInPicture.requestWindow({width, height});
@@ -543,6 +578,7 @@ async function toggleFloat() {
   applySettings(doc);
   doc.body.classList.add('pip');
   doc.body.append(els.captionBox);
+  watchCaptions(els.captionBox);  // an observer of the floating window's own, for its size
   els.stage.prepend(floatNote);
   floatNote.querySelector('.sub').textContent = onTop
     ? 'They stay above other windows. Close the small window, or press Float again, to bring them back here.'
@@ -552,6 +588,8 @@ async function toggleFloat() {
     if (!pipWindow) return;
     floatNote.remove();
     els.stage.prepend(els.captionBox);
+    fitted.add(els.captionBox);
+    requestAnimationFrame(() => fitCaptions(els.captionBox));
     pipWindow = null;
     els.floatBtn.setAttribute('aria-pressed', 'false');
   };
@@ -597,6 +635,7 @@ async function toggleSecondScreen() {
   doc.body.innerHTML = '<section class="captions"><div class="caption-text"><div class="caption-inner">' +
     '<span class="older"></span> <span></span> <span></span></div></div>' +
     '<p class="screen-hint"></p></section>';
+  watchCaptions(doc.querySelector('.captions'));
   const spans = doc.querySelectorAll('.caption-inner span');
   screenEls = {settled: spans[0], live: spans[1], growing: spans[2], hint: doc.querySelector('.screen-hint')};
   screenEls.hint.textContent = (placed ? '' : 'Drag this window to the projector, then ') +
@@ -679,8 +718,10 @@ if (coarse) {  // a phone or tablet: the captions fill its screen already, and i
 }
 
 // ---- start-up -------------------------------------------------------------------------------------
+if (typeof settings.textSize !== 'number') settings.textSize = 4;
 applySettings();
 showSettings();
+watchCaptions(els.captionBox);
 renderWords();
 chooseSource(settings.source === 'share' ? 'share' : 'mic');
 listMics();
