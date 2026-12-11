@@ -1,0 +1,690 @@
+// NowCaption Web: the page. Sound comes from the microphone, or from a shared tab or the whole
+// computer (getDisplayMedia); an AudioWorklet hands it to the engine worker (engine-worker.js),
+// which recognises it on this computer and sends back the captions.
+'use strict';
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  body: document.body, bar: $('bar'), stage: $('stage'),
+  state: $('state'), stateText: $('stateText'), meterFill: $('meterFill'),
+  fullBtn: $('fullBtn'), floatBtn: $('floatBtn'), screenBtn: $('screenBtn'), transcriptBtn: $('transcriptBtn'), wordsBtn: $('wordsBtn'),
+  settingsBtn: $('settingsBtn'), installBtn: $('installBtn'), startBtn: $('startBtn'), bigStartBtn: $('bigStartBtn'),
+  captionBox: $('captionBox'), capSettled: $('capSettled'), capLive: $('capLive'), capGrowing: $('capGrowing'),
+  welcome: $('welcome'), waiting: $('waiting'), srcMic: $('srcMic'), srcShare: $('srcShare'),
+  micChoice: $('micChoice'), micSelect: $('micSelect'),
+  placeholderNote: $('placeholderNote'), message: $('message'),
+  progress: $('progress'), progressFill: $('progressFill'), progressText: $('progressText'),
+  transcriptPanel: $('transcriptPanel'), transcriptList: $('transcriptList'), transcriptEmpty: $('transcriptEmpty'),
+  copyBtn: $('copyBtn'), saveBtn: $('saveBtn'), clearBtn: $('clearBtn'),
+  wordsPanel: $('wordsPanel'), wordForm: $('wordForm'), heardInput: $('heardInput'), writeInput: $('writeInput'),
+  wordList: $('wordList'), wordsEmpty: $('wordsEmpty'),
+  settingsPanel: $('settingsPanel'), fitInput: $('fitInput'), sizeInput: $('sizeInput'), sizeOut: $('sizeOut'),
+  linesInput: $('linesInput'), linesOut: $('linesOut'), themeChoices: $('themeChoices'), fontChoices: $('fontChoices'),
+  boldInput: $('boldInput'), centreInput: $('centreInput'), upperInput: $('upperInput'), dimInput: $('dimInput'),
+  awakeInput: $('awakeInput'),
+  statusText: $('statusText'), cpuText: $('cpuText'), engineText: $('engineText'),
+};
+
+// ---- settings -------------------------------------------------------------------------------------
+const DEFAULTS = {fit: true, size: 64, lines: 3, theme: 'dark', font: 'legible', bold: false, centre: false,
+                  upper: false, dim: true, awake: true, source: 'mic', micId: '', fixes: []};
+const settings = Object.assign({}, DEFAULTS);
+try { Object.assign(settings, JSON.parse(localStorage.getItem('nowcaption-web') || '{}')); } catch (e) { /* none */ }
+if (!Array.isArray(settings.fixes)) settings.fixes = [];
+function saveSettings() {
+  try { localStorage.setItem('nowcaption-web', JSON.stringify(settings)); } catch (e) { /* private window */ }
+}
+
+function applySettings(doc = document) {
+  const root = doc.documentElement, set = (k, v) => root.style.setProperty(k, v);
+  root.classList.toggle('fit', !!settings.fit);
+  set('--cap-size', settings.size + 'px');
+  set('--cap-lines', settings.lines);
+  set('--cap-weight', settings.bold ? 800 : 600);
+  set('--cap-align', settings.centre ? 'center' : 'left');
+  set('--cap-transform', settings.upper ? 'uppercase' : 'none');
+  set('--cap-older', settings.dim ? .6 : 1);
+  set('--cap-font', settings.font === 'system' ? 'var(--sys-font)' : 'var(--ui-font)');
+  if (settings.theme === 'dark') delete root.dataset.theme; else root.dataset.theme = settings.theme;
+}
+
+function showSettings() {
+  els.fitInput.checked = settings.fit;
+  els.sizeInput.value = settings.size;
+  els.sizeInput.disabled = settings.fit;
+  els.sizeOut.textContent = settings.fit ? 'fits the screen' : settings.size + ' px';
+  els.linesInput.value = settings.lines;
+  els.linesOut.textContent = settings.lines;
+  for (const b of els.themeChoices.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.theme === settings.theme));
+  for (const b of els.fontChoices.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.font === settings.font));
+  els.boldInput.checked = settings.bold;
+  els.centreInput.checked = settings.centre;
+  els.upperInput.checked = settings.upper;
+  els.dimInput.checked = settings.dim;
+  els.awakeInput.checked = settings.awake;
+}
+
+function changeSetting(key, value) {
+  settings[key] = value;
+  saveSettings();
+  applySettings();
+  if (pipWindow) applySettings(pipWindow.document);
+  if (screenWindow && !screenWindow.closed) applySettings(screenWindow.document);
+  showSettings();
+  if (key === 'awake') keepAwake(running && value);
+}
+
+els.fitInput.addEventListener('change', () => changeSetting('fit', els.fitInput.checked));
+els.sizeInput.addEventListener('input', () => changeSetting('size', +els.sizeInput.value));
+els.linesInput.addEventListener('input', () => changeSetting('lines', +els.linesInput.value));
+els.themeChoices.addEventListener('click', (e) => { const b = e.target.closest('[data-theme]'); if (b) changeSetting('theme', b.dataset.theme); });
+els.fontChoices.addEventListener('click', (e) => { const b = e.target.closest('[data-font]'); if (b) changeSetting('font', b.dataset.font); });
+els.boldInput.addEventListener('change', () => changeSetting('bold', els.boldInput.checked));
+els.centreInput.addEventListener('change', () => changeSetting('centre', els.centreInput.checked));
+els.upperInput.addEventListener('change', () => changeSetting('upper', els.upperInput.checked));
+els.dimInput.addEventListener('change', () => changeSetting('dim', els.dimInput.checked));
+els.awakeInput.addEventListener('change', () => changeSetting('awake', els.awakeInput.checked));
+
+// ---- side panels ----------------------------------------------------------------------------------
+const PANELS = [[els.transcriptPanel, els.transcriptBtn], [els.wordsPanel, els.wordsBtn], [els.settingsPanel, els.settingsBtn]];
+function togglePanel(panel, open) {
+  open = open === undefined ? !!panel && panel.hidden : open;
+  for (const [p, b] of PANELS) {
+    const show = p === panel && open;
+    p.hidden = !show;
+    b.setAttribute('aria-expanded', String(show));
+  }
+  if (panel === els.transcriptPanel && open) renderTranscript();
+}
+for (const [p, b] of PANELS) b.addEventListener('click', () => togglePanel(p));
+for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => togglePanel(null, false));
+
+// ---- word fixes -----------------------------------------------------------------------------------
+function renderWords() {
+  els.wordList.textContent = '';
+  settings.fixes.forEach(([heard, write], i) => {
+    const li = document.createElement('li');
+    if (heard) {
+      const h = document.createElement('span'); h.className = 'heard'; h.textContent = heard;
+      const a = document.createElement('span'); a.className = 'arrow'; a.textContent = '→';
+      li.append(h, a);
+    }
+    const w = document.createElement('span'); w.className = 'write'; w.textContent = write;
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '×';
+    x.setAttribute('aria-label', 'Remove ' + write);
+    x.addEventListener('click', () => { settings.fixes.splice(i, 1); wordsChanged(); });
+    li.append(w, x);
+    els.wordList.append(li);
+  });
+  els.wordsEmpty.hidden = settings.fixes.length > 0;
+}
+function wordsChanged() {
+  saveSettings();
+  renderWords();
+  worker.postMessage({type: 'fixes', list: settings.fixes});
+}
+els.wordForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const heard = els.heardInput.value.trim(), write = els.writeInput.value.trim();
+  if (!write) return;
+  settings.fixes = settings.fixes.filter(([h, w]) => !(h.toLowerCase() === heard.toLowerCase() && (heard || w.toLowerCase() === write.toLowerCase())));
+  settings.fixes.push([heard, write]);
+  els.heardInput.value = els.writeInput.value = '';
+  els.heardInput.focus();
+  wordsChanged();
+});
+
+// ---- test hooks (?trace=1: the times of caption updates and the engine's load, for test/longrun.mjs) ----
+const query = new URLSearchParams(location.search);
+const trace = query.get('trace') === '1' ? {captions: [], load: [], lineWords: 0} : null;
+if (trace) window.__trace = trace;
+
+// ---- the engine worker ----------------------------------------------------------------------------
+const worker = new Worker('engine-worker.js');
+let engineState = 'starting';   // need-download | loading | ready | error
+let engineWaiters = [];
+const mb = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
+
+worker.onmessage = (e) => {
+  const m = e.data;
+  if (m.type === 'status') {
+    engineState = m.state;
+    if (m.state === 'need-download') {
+      els.placeholderNote.textContent = 'The first start downloads the speech model (' + mb(m.bytes) + ') once. After that it works offline.';
+    } else if (m.state === 'loading') {
+      setStatus('Loading the speech model…');
+    } else if (m.state === 'ready') {
+      els.progress.hidden = true;
+      els.placeholderNote.textContent = '';
+      els.engineText.textContent = 'English' + (m.punctuation ? '' : ' (no punctuation)') + ' · runs on this device';
+      setStatus(running ? listeningText() : 'Ready');
+      engineWaiters.forEach(f => f.resolve());
+      engineWaiters = [];
+    } else if (m.state === 'error') {
+      showMessage('The speech engine could not start: ' + m.message);
+      engineWaiters.forEach(f => f.reject(new Error(m.message)));
+      engineWaiters = [];
+    }
+  } else if (m.type === 'progress') {
+    els.progress.hidden = false;
+    els.progressFill.style.width = (m.total ? 100 * m.loaded / m.total : 0).toFixed(1) + '%';
+    els.progressText.textContent = 'Downloading the speech model: ' + mb(m.loaded) + ' of ' + mb(m.total);
+  } else if (m.type === 'caption') {
+    // every word so far: the finished lines' and the live passage's (the settled text on screen is only the last 60 lines)
+    if (trace) trace.captions.push({t: performance.now(), words: trace.lineWords + (m.live + ' ' + m.growing).split(/\s+/).filter(Boolean).length});
+    renderCaption(m);
+  } else if (m.type === 'line') {
+    if (trace) trace.lineWords += m.text.split(/\s+/).filter(Boolean).length;
+    lines.push({time: m.time, text: m.text});
+    if (!els.transcriptPanel.hidden) renderTranscript();
+  } else if (m.type === 'stats') {
+    if (trace) trace.load.push(m.load);
+    els.cpuText.textContent = 'Speech engine: ' + Math.max(1, Math.round(m.load * 100)) + '% of one CPU core';
+  }
+};
+worker.onerror = (e) => showMessage('The speech engine stopped: ' + (e.message || 'unknown error'));
+worker.postMessage({type: 'fixes', list: settings.fixes});
+worker.postMessage({type: 'init', download: false});  // loads at once if the model was downloaded before
+
+function engineReady() {
+  if (engineState === 'ready') return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    engineWaiters.push({resolve, reject});
+    if (engineState !== 'loading') worker.postMessage({type: 'init', download: true});
+  });
+}
+
+// ---- captions -------------------------------------------------------------------------------------
+let caption = {settled: '', live: '', growing: ''};
+const lines = [];  // finished lines {time, text}
+
+function tailText(text, max = 1200) {
+  if (text.length <= max) return text;
+  const cut = text.indexOf(' ', text.length - max);
+  return cut < 0 ? text.slice(-max) : text.slice(cut + 1);
+}
+
+function renderCaption(c) {
+  caption = c;
+  els.capSettled.textContent = tailText(c.settled);
+  els.capSettled.classList.toggle('older', !!(c.live || c.growing));  // after Stop nothing is newer: no dimming
+  els.capLive.textContent = c.live;
+  els.capGrowing.textContent = c.growing;
+  if (c.settled || c.live || c.growing) els.waiting.hidden = true;
+  mirrorCaption(c);
+  if (!els.transcriptPanel.hidden) renderTranscriptPending();
+}
+
+function clock(t) {
+  return new Date(t).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+}
+
+function transcriptItem(time, text, pending) {
+  const li = document.createElement('li');
+  if (pending) li.className = 'pending';
+  const t = document.createElement('time');
+  t.textContent = time ? clock(time) : 'now';
+  const s = document.createElement('span');
+  s.textContent = text;
+  li.append(t, s);
+  return li;
+}
+
+function renderTranscript() {
+  els.transcriptList.textContent = '';
+  for (const l of lines) els.transcriptList.append(transcriptItem(l.time, l.text));
+  renderTranscriptPending();
+  els.transcriptList.scrollTop = els.transcriptList.scrollHeight;
+}
+
+function renderTranscriptPending() {
+  const last = els.transcriptList.lastElementChild;
+  if (last && last.classList.contains('pending')) last.remove();
+  const now = [caption.live, caption.growing].filter(Boolean).join(' ');
+  if (now) els.transcriptList.append(transcriptItem(0, now, true));
+  els.transcriptEmpty.hidden = !!(lines.length || now);
+}
+
+function transcriptText() {
+  const out = lines.map(l => '[' + clock(l.time) + '] ' + l.text);
+  const now = [caption.live, caption.growing].filter(Boolean).join(' ');
+  if (now) out.push('[' + clock(Date.now()) + '] ' + now);
+  return out.join('\n') + '\n';
+}
+
+function flash(button, text) {
+  const old = button.textContent;
+  button.textContent = text;
+  setTimeout(() => { button.textContent = old; }, 1500);
+}
+
+els.copyBtn.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(transcriptText()); flash(els.copyBtn, 'Copied'); }
+  catch (e) { flash(els.copyBtn, 'Copy failed'); }
+});
+els.saveBtn.addEventListener('click', () => {
+  const blob = new Blob([transcriptText()], {type: 'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  const d = new Date(), pad = (n) => String(n).padStart(2, '0');
+  a.download = `captions-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.txt`;
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+els.clearBtn.addEventListener('click', () => {
+  if (els.clearBtn.dataset.sure !== '1') {  // a second click within 3 s clears
+    els.clearBtn.dataset.sure = '1';
+    els.clearBtn.textContent = 'Click again to clear';
+    setTimeout(() => { els.clearBtn.dataset.sure = ''; els.clearBtn.textContent = 'Clear'; }, 3000);
+    return;
+  }
+  els.clearBtn.dataset.sure = '';
+  els.clearBtn.textContent = 'Clear';
+  lines.length = 0;
+  worker.postMessage({type: 'clear'});
+  renderCaption({settled: '', live: '', growing: ''});
+  if (running) els.waiting.hidden = false;
+  renderTranscript();
+});
+
+// ---- sound sources --------------------------------------------------------------------------------
+function chooseSource(src) {
+  settings.source = src;
+  saveSettings();
+  els.srcMic.setAttribute('aria-checked', String(src === 'mic'));
+  els.srcShare.setAttribute('aria-checked', String(src === 'share'));
+  els.micChoice.hidden = src !== 'mic';
+}
+els.srcMic.addEventListener('click', () => chooseSource('mic'));
+els.srcShare.addEventListener('click', () => chooseSource('share'));
+els.micSelect.addEventListener('change', () => { settings.micId = els.micSelect.value; saveSettings(); });
+
+async function listMics() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+  const sel = els.micSelect;
+  sel.textContent = '';
+  sel.append(new Option('Default microphone', ''));
+  for (const d of devices) {
+    if (d.deviceId === 'default' || d.deviceId === 'communications' || !d.label) continue;
+    sel.append(new Option(d.label, d.deviceId));
+  }
+  sel.value = [...sel.options].some(o => o.value === settings.micId) ? settings.micId : '';
+}
+if (navigator.mediaDevices) navigator.mediaDevices.addEventListener('devicechange', listMics);
+
+class UserError extends Error {}
+
+async function openSound() {
+  if (!navigator.mediaDevices) throw new UserError('This browser cannot capture sound here. Open the page over https or from this computer.');
+  if (settings.source === 'mic') {
+    const audio = {echoCancellation: false, noiseSuppression: false, autoGainControl: true, channelCount: 1};
+    if (settings.micId) audio.deviceId = {exact: settings.micId};
+    try {
+      return await navigator.mediaDevices.getUserMedia({audio});
+    } catch (e) {
+      if (e.name === 'NotAllowedError') throw new UserError('The browser was not allowed to use the microphone. Allow it (the icon in the address bar), then press Start again.');
+      if (e.name === 'OverconstrainedError' || e.name === 'NotFoundError') {
+        settings.micId = '';
+        return navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: true}});
+      }
+      throw e;
+    }
+  }
+  if (!navigator.mediaDevices.getDisplayMedia) throw new UserError('This browser cannot share computer sound. Use Chrome or Edge, or choose People in the room.');
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({
+      video: true,
+      audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false},
+      systemAudio: 'include', selfBrowserSurface: 'exclude', surfaceSwitching: 'include',
+      windowAudio: 'system', monitorTypeSurfaces: 'include',
+    });
+  } catch (e) {
+    if (e.name === 'NotAllowedError') throw new UserError('Sharing was cancelled.');
+    throw e;
+  }
+  if (!stream.getAudioTracks().length) {
+    stream.getTracks().forEach(t => t.stop());
+    throw new UserError('No sound was shared. Choose a tab and switch on “Also share tab audio”, or on Windows choose ' +
+      'the entire screen and switch on “Also share system audio”.');
+  }
+  stream.getVideoTracks().forEach(t => t.stop());  // only the sound is needed
+  return stream;
+}
+
+// ---- start and stop -------------------------------------------------------------------------------
+let running = false, starting = false;
+let sound = null, audioCtx = null, captureNode = null, sourceName = '';
+
+function listeningText() { return 'Listening to ' + sourceName; }
+
+async function start() {
+  if (running || starting) return;
+  starting = true;
+  setStartButtons('Starting…', true);
+  els.message.hidden = true;
+  try {
+    // ask for the sound first: sharing a screen must follow the click at once
+    sound = await openSound();
+    if (trace) trace.soundAt = performance.now();
+    const track = sound.getAudioTracks()[0];
+    sourceName = settings.source === 'mic' ? (track.label || 'the microphone') : (track.label ? '“' + track.label + '”' : 'the shared sound');
+    track.addEventListener('ended', () => stop('The shared sound has ended.'));
+    if (settings.source === 'mic') listMics();
+    if (engineState !== 'ready') setStatus('Loading the speech model…');
+    await engineReady();
+    await openAudio(sound);
+    running = true;
+    els.body.classList.add('running');
+    els.welcome.hidden = true;
+    els.waiting.hidden = !!(caption.settled || caption.live || caption.growing);
+    els.state.hidden = false;
+    els.stateText.textContent = listeningText();
+    setStatus(listeningText());
+    keepAwake(settings.awake);
+  } catch (e) {
+    closeAudio();
+    showMessage(e instanceof UserError ? e.message : 'Could not start: ' + (e.message || e), e instanceof UserError);
+  } finally {
+    starting = false;
+    setStartButtons();
+  }
+}
+
+function setStartButtons(text, disabled = false) {
+  for (const b of [els.startBtn, els.bigStartBtn]) {
+    b.textContent = text || (running ? 'Stop' : 'Start captions');
+    b.disabled = disabled;
+  }
+  els.startBtn.classList.toggle('stop', running && !text);
+}
+
+async function openAudio(stream) {
+  let source;
+  try {
+    if (query.get('rate') === 'native') throw new Error('test: the worker resamples');
+    // the browser resamples to 16 kHz itself where it can (Chrome, Edge)
+    audioCtx = new AudioContext({sampleRate: 16000, latencyHint: 'playback'});
+    source = audioCtx.createMediaStreamSource(stream);
+  } catch (e) {
+    if (audioCtx) audioCtx.close();
+    audioCtx = new AudioContext({latencyHint: 'playback'});  // the worker resamples instead (Firefox)
+    source = audioCtx.createMediaStreamSource(stream);
+  }
+  await audioCtx.audioWorklet.addModule('capture-worklet.js');
+  captureNode = new AudioWorkletNode(audioCtx, 'nowcaption-capture', {numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1]});
+  const channel = new MessageChannel();
+  worker.postMessage({type: 'audio-port'}, [channel.port2]);
+  captureNode.port.postMessage({port: channel.port1}, [channel.port1]);
+  captureNode.port.onmessage = (e) => { if (e.data.level !== undefined) meter(e.data.level); };
+  const mute = audioCtx.createGain();
+  mute.gain.value = 0;  // the node must reach the output to keep running; nothing is heard
+  source.connect(captureNode);
+  captureNode.connect(mute);
+  mute.connect(audioCtx.destination);
+  if (audioCtx.state === 'suspended') await audioCtx.resume();
+}
+
+function closeAudio() {
+  if (captureNode) { captureNode.port.onmessage = null; captureNode.disconnect(); captureNode = null; }
+  if (audioCtx) { audioCtx.close(); audioCtx = null; }
+  if (sound) { sound.getTracks().forEach(t => t.stop()); sound = null; }
+  meter(0);
+}
+
+function stop(reason) {
+  if (!running) return;
+  running = false;
+  closeAudio();
+  worker.postMessage({type: 'finish'});  // the words being spoken become a finished line
+  els.body.classList.remove('running');
+  els.state.hidden = true;
+  els.waiting.hidden = true;
+  els.cpuText.textContent = '';
+  setStartButtons();
+  setStatus(reason || 'Stopped. Press Start to carry on.');
+  keepAwake(false);
+  if (!caption.settled && !caption.live && !caption.growing) els.welcome.hidden = false;
+}
+
+els.startBtn.addEventListener('click', () => (running ? stop() : start()));
+els.bigStartBtn.addEventListener('click', () => start());
+
+function meter(level) {
+  const pct = Math.min(100, Math.max(0, (20 * Math.log10(level + 1e-9) + 60) / 60 * 100));
+  els.meterFill.style.width = pct.toFixed(0) + '%';
+}
+
+function setStatus(text) { els.statusText.textContent = text; }
+
+function showMessage(text, plain) {
+  els.welcome.hidden = false;
+  els.message.hidden = false;
+  els.message.classList.toggle('plain', !!plain);
+  els.message.textContent = text;
+  els.progress.hidden = true;
+  setStatus(plain ? 'Not started' : 'Something went wrong');
+}
+
+// ---- keep the screen awake while captioning --------------------------------------------------------
+let wakeLock = null;
+async function keepAwake(on) {
+  try {
+    if (on && !wakeLock && navigator.wakeLock) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } else if (!on && wakeLock) {
+      await wakeLock.release();
+      wakeLock = null;
+    }
+  } catch (e) { /* not allowed here: fine */ }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && running && settings.awake) keepAwake(true);
+});
+
+// ---- full screen: only the captions ----------------------------------------------------------------
+async function toggleFull() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen({navigationUI: 'hide'});
+  } catch (e) { setStatus('Full screen is not allowed here.'); }
+}
+document.addEventListener('fullscreenchange', () => {
+  const full = !!document.fullscreenElement;
+  els.body.classList.toggle('full', full);
+  els.fullBtn.setAttribute('aria-pressed', String(full));
+  els.fullBtn.querySelector('span').textContent = full ? 'Exit full screen' : 'Full screen';
+  if (full) togglePanel(null, false);
+});
+els.fullBtn.addEventListener('click', toggleFull);
+
+let barTimer = null, cursorTimer = null;
+document.addEventListener('mousemove', (e) => {
+  if (!els.body.classList.contains('full')) return;
+  els.body.classList.remove('idle-cursor');
+  clearTimeout(cursorTimer);
+  cursorTimer = setTimeout(() => els.body.classList.add('idle-cursor'), 2500);
+  if (e.clientY < 70 || els.bar.contains(e.target)) {
+    els.body.classList.add('show-bar');
+    clearTimeout(barTimer);
+    barTimer = setTimeout(() => { if (!els.bar.matches(':hover')) els.body.classList.remove('show-bar'); }, 2500);
+  }
+});
+
+// ---- floating captions (Document Picture-in-Picture: Chrome and Edge 116+; a pop-up elsewhere) ------
+let pipWindow = null;
+const floatNote = document.createElement('div');
+floatNote.className = 'welcome';
+floatNote.innerHTML = '<h1>The captions are floating</h1><p class="sub"></p>';
+
+async function toggleFloat() {
+  if (pipWindow) { pipWindow.close(); return; }
+  const width = Math.min(1200, screen.availWidth - 40);
+  const height = Math.max(120, Math.round(width / 19 * 1.22 * 2 + 24));  // two lines at the largest size
+  let onTop = true;
+  if ('documentPictureInPicture' in window) {
+    pipWindow = await documentPictureInPicture.requestWindow({width, height});
+  } else {
+    pipWindow = window.open('', 'nowcaption-captions', `popup,width=${width},height=${height}`);
+    if (!pipWindow) {
+      setStatus('The browser blocked the caption window: allow pop-ups for this page, then press Float again.');
+      return;
+    }
+    onTop = false;
+  }
+  const doc = pipWindow.document;
+  doc.title = 'Captions';
+  const link = doc.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = new URL('app.css', location.href).href;
+  doc.head.append(link);
+  applySettings(doc);
+  doc.body.classList.add('pip');
+  doc.body.append(els.captionBox);
+  els.stage.prepend(floatNote);
+  floatNote.querySelector('.sub').textContent = onTop
+    ? 'They stay above other windows. Close the small window, or press Float again, to bring them back here.'
+    : 'This browser cannot keep that window above others (Chrome and Edge can). Close it, or press Float again, to bring the captions back here.';
+  els.floatBtn.setAttribute('aria-pressed', 'true');
+  const back = () => {
+    if (!pipWindow) return;
+    floatNote.remove();
+    els.stage.prepend(els.captionBox);
+    pipWindow = null;
+    els.floatBtn.setAttribute('aria-pressed', 'false');
+  };
+  pipWindow.addEventListener('pagehide', back);
+  if (!onTop) {
+    pipWindow.addEventListener('beforeunload', back);
+    window.addEventListener('pagehide', () => { if (pipWindow) pipWindow.close(); });
+  }
+}
+els.floatBtn.addEventListener('click', () => toggleFloat().catch(e => setStatus('Could not float the captions: ' + e.message)));
+
+// ---- second screen: a captions-only window for a projector or a TV; the buttons stay on this screen ----
+let screenWindow = null, screenEls = null, screenHintTimer = null;
+
+async function toggleSecondScreen() {
+  if (screenWindow && !screenWindow.closed) { screenWindow.close(); return; }
+  let features = 'popup,width=1280,height=720', placed = false;
+  try {
+    // Chrome and Edge can open it straight on the other screen (they ask once to "manage windows")
+    if ('getScreenDetails' in window) {
+      const details = await window.getScreenDetails();
+      const other = details.screens.find(s => s !== details.currentScreen);
+      if (other) {
+        features = `popup,left=${other.availLeft},top=${other.availTop},width=${other.availWidth},height=${other.availHeight}`;
+        placed = true;
+      }
+    }
+  } catch (e) { /* not allowed: it opens here, to be dragged across */ }
+  screenWindow = window.open('', 'nowcaption-screen', features);
+  if (!screenWindow) {
+    setStatus('The browser blocked the caption window: allow pop-ups for this page, then press Second screen again.');
+    return;
+  }
+  const doc = screenWindow.document;
+  doc.title = 'NowCaption Web: captions';
+  doc.head.textContent = '';
+  const link = doc.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = new URL('app.css', location.href).href;
+  doc.head.append(link);
+  applySettings(doc);
+  doc.body.className = 'pip screen';
+  doc.body.innerHTML = '<section class="captions"><div class="caption-text"><div class="caption-inner">' +
+    '<span class="older"></span> <span></span> <span></span></div></div>' +
+    '<p class="screen-hint"></p></section>';
+  const spans = doc.querySelectorAll('.caption-inner span');
+  screenEls = {settled: spans[0], live: spans[1], growing: spans[2], hint: doc.querySelector('.screen-hint')};
+  screenEls.hint.textContent = (placed ? '' : 'Drag this window to the projector, then ') +
+    (placed ? 'Double-click' : 'double-click') + ' for full screen · Esc to leave';
+  const showHint = () => {
+    if (doc.fullscreenElement) return;
+    screenEls.hint.classList.add('show');
+    clearTimeout(screenHintTimer);
+    screenHintTimer = setTimeout(() => screenEls && screenEls.hint.classList.remove('show'), 4000);
+  };
+  doc.addEventListener('dblclick', () => {
+    if (doc.fullscreenElement) doc.exitFullscreen();
+    else doc.documentElement.requestFullscreen().catch(() => {});
+  });
+  doc.addEventListener('fullscreenchange', () => { if (doc.fullscreenElement) screenEls.hint.classList.remove('show'); else showHint(); });
+  doc.addEventListener('mousemove', showHint);
+  showHint();
+  mirrorCaption(caption);
+  els.screenBtn.setAttribute('aria-pressed', 'true');
+  const closed = () => {
+    screenWindow = screenEls = null;
+    els.screenBtn.setAttribute('aria-pressed', 'false');
+  };
+  screenWindow.addEventListener('pagehide', closed);
+  const watch = setInterval(() => { if (!screenWindow || screenWindow.closed) { clearInterval(watch); if (screenWindow) closed(); } }, 1000);
+  window.addEventListener('pagehide', () => { if (screenWindow) screenWindow.close(); });
+}
+
+function mirrorCaption(c) {
+  if (!screenEls || !screenWindow || screenWindow.closed) return;
+  screenEls.settled.textContent = tailText(c.settled);
+  screenEls.settled.classList.toggle('older', !!(c.live || c.growing));
+  screenEls.live.textContent = c.live;
+  screenEls.growing.textContent = c.growing;
+}
+els.screenBtn.addEventListener('click', () => toggleSecondScreen().catch(e => setStatus('Could not open the caption window: ' + e.message)));
+
+// ---- keys -----------------------------------------------------------------------------------------
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'select' || tag === 'textarea' || tag === 'button') return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { e.preventDefault(); running ? stop() : start(); }
+  else if (k === 'f') toggleFloat().catch(() => {});
+  else if (k === 'u') toggleFull();
+  else if (k === 's') toggleSecondScreen().catch(() => {});
+  else if (k === 't') togglePanel(els.transcriptPanel);
+  else if (k === 'w') togglePanel(els.wordsPanel);
+  else if (k === 'd') togglePanel(els.settingsPanel);
+  else if (k === 'escape') togglePanel(null, false);
+});
+
+// ---- installing as an app -------------------------------------------------------------------------
+let installEvent = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installEvent = e;
+  els.installBtn.hidden = false;
+});
+els.installBtn.addEventListener('click', async () => {
+  if (!installEvent) return;
+  installEvent.prompt();
+  await installEvent.userChoice;
+  installEvent = null;
+  els.installBtn.hidden = true;
+});
+window.addEventListener('appinstalled', () => { els.installBtn.hidden = true; });
+if ('serviceWorker' in navigator && window.isSecureContext)
+  navigator.serviceWorker.register('sw.js').catch(() => { /* works without, just not offline */ });
+
+// ---- what this device can do: phones and tablets have no screen sharing, floating or second screen ----
+const coarse = matchMedia('(pointer: coarse)').matches;
+if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) els.srcShare.hidden = true;
+if (!document.fullscreenEnabled) els.fullBtn.hidden = true;
+if (coarse) {  // a phone or tablet: the captions fill its screen already, and it has no second screen
+  els.floatBtn.hidden = true;
+  els.screenBtn.hidden = true;
+  els.fullBtn.hidden = true;
+}
+
+// ---- start-up -------------------------------------------------------------------------------------
+applySettings();
+showSettings();
+renderWords();
+chooseSource(settings.source === 'share' ? 'share' : 'mic');
+listMics();
+setStartButtons();
+window.addEventListener('beforeunload', (e) => {
+  if (running) { e.preventDefault(); e.returnValue = ''; }
+});
