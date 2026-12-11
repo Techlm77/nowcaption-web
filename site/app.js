@@ -294,9 +294,10 @@ function showLanguageStep(show) {
   cycleTitle(show);
 }
 
-// The heading says "Choose a language" in each language in turn, fading from one to the next.
-const CHOOSE = [['en', 'Choose a language'], ['zh-Hans', '选择语言'], ['cs', 'Vyberte jazyk'], ['da', 'Vælg sprog'],
-  ['nl', 'Kies een taal'], ['fi', 'Valitse kieli'], ['fr', 'Choisissez une langue'], ['de', 'Sprache auswählen'],
+// The heading says "Choose a language" in each language in turn, fading from one to the next, in the
+// tiles' order (A to Z by English name: Chinese, Czech, Danish, Dutch, English, ...).
+const CHOOSE = [['zh-Hans', '选择语言'], ['cs', 'Vyberte jazyk'], ['da', 'Vælg sprog'],
+  ['nl', 'Kies een taal'], ['en', 'Choose a language'], ['fi', 'Valitse kieli'], ['fr', 'Choisissez une langue'], ['de', 'Sprache auswählen'],
   ['el', 'Επιλέξτε γλώσσα'], ['hu', 'Válasszon nyelvet'], ['it', 'Seleziona una lingua'], ['pl', 'Wybierz język'],
   ['pt', 'Selecione um idioma'], ['ro', 'Selectați limba'], ['ru', 'Выберите язык'], ['es', 'Elige un idioma'],
   ['sv', 'Välj språk'], ['uk', 'Виберіть мову']];
