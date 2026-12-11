@@ -1,6 +1,6 @@
 // NowCaption Web: keeps the page and the speech engine on this computer, so it opens and works
 // without a connection. The model files are kept by the engine worker in their own cache.
-const SHELL = 'nowcaption-shell-v3';
+const SHELL = 'nowcaption-shell-v4';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'words.js', 'steady.js', 'captioner.js', 'engine-worker.js', 'capture-worklet.js',
   'models/catalogue.json',
   'manifest.webmanifest', 'fonts/atkinson-next-latin.woff2', 'fonts/atkinson-next-latin-ext.woff2', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
@@ -23,7 +23,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   const model = url.pathname.includes('/models/') && !url.pathname.endsWith('/models/catalogue.json');
   if (e.request.method !== 'GET' || url.origin !== location.origin || model) return;
-  e.respondWith(fetch(e.request).then(r => {
+  // no-cache: ask the server every time (a 304 costs nothing), so a new version shows on the next load
+  e.respondWith(fetch(e.request, {cache: 'no-cache'}).then(r => {
     if (r.ok) caches.open(SHELL).then(c => c.put(e.request, r.clone()));
     return r;
   }).catch(() => caches.match(e.request, {ignoreSearch: true})));

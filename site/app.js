@@ -281,8 +281,7 @@ function renderLanguageGrid() {
     b.addEventListener('click', () => {
       settings.langChosen = true;
       saveSettings();
-      els.langStep.hidden = true;
-      els.welcome.hidden = false;
+      showLanguageStep(false);
       changeLanguage(l.code);
     });
     grid.append(b);
@@ -292,6 +291,29 @@ function renderLanguageGrid() {
 function showLanguageStep(show) {
   els.langStep.hidden = !show;
   els.welcome.hidden = show;
+  cycleTitle(show);
+}
+
+// The heading says "Choose a language" in each language in turn, fading from one to the next.
+const CHOOSE = [['en', 'Choose a language'], ['zh-Hans', '选择语言'], ['cs', 'Vyberte jazyk'], ['da', 'Vælg sprog'],
+  ['nl', 'Kies een taal'], ['fi', 'Valitse kieli'], ['fr', 'Choisissez une langue'], ['de', 'Sprache auswählen'],
+  ['el', 'Επιλέξτε γλώσσα'], ['hu', 'Válasszon nyelvet'], ['it', 'Seleziona una lingua'], ['pl', 'Wybierz język'],
+  ['pt', 'Selecione um idioma'], ['ro', 'Selectați limba'], ['ru', 'Выберите язык'], ['es', 'Elige un idioma'],
+  ['sv', 'Välj språk'], ['uk', 'Виберіть мову']];
+let titleTimer = null, titleAt = 0;
+function cycleTitle(on) {
+  clearInterval(titleTimer);
+  const span = $('langTitle');
+  if (!on || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  titleTimer = setInterval(() => {
+    span.classList.add('out');
+    setTimeout(() => {
+      titleAt = (titleAt + 1) % CHOOSE.length;
+      span.lang = CHOOSE[titleAt][0];
+      span.textContent = CHOOSE[titleAt][1];
+      span.classList.remove('out');
+    }, 450);
+  }, 2600);
 }
 els.langChange.addEventListener('click', () => showLanguageStep(true));
 
