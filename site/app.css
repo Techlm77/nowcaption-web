@@ -195,8 +195,7 @@ button.big { font-size: 19px; padding: 14px 34px; border-radius: 12px; margin-to
 /* ---- the language tiles (first visit, or "Change") ---- */
 .lang-step { justify-content: flex-start; padding-top: clamp(24px, 6vh, 64px); }
 .lang-title { min-height: 1.3em; }
-.lang-title span { display: inline-block; transition: opacity .45s ease; }
-.lang-title span.out { opacity: 0; }
+.lang-title span { display: inline-block; }
 .lang-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px;
   width: min(1000px, 100%); margin-top: 6px;

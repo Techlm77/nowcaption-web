@@ -300,21 +300,29 @@ const CHOOSE = [['en', 'Choose a language'], ['zh-Hans', '选择语言'], ['cs',
   ['el', 'Επιλέξτε γλώσσα'], ['hu', 'Válasszon nyelvet'], ['it', 'Seleziona una lingua'], ['pl', 'Wybierz język'],
   ['pt', 'Selecione um idioma'], ['ro', 'Selectați limba'], ['ru', 'Выберите язык'], ['es', 'Elige un idioma'],
   ['sv', 'Välj språk'], ['uk', 'Виберіть мову']];
-let titleTimer = null, titleAt = 0;
+let titleTimer = null, titleAt = 0, titleBusy = false;
+// Fade out, change the words, fade in: each step waits for the one before (Web Animations), so the new
+// words always fade in rather than appearing at once.
+async function nextTitle(span) {
+  if (titleBusy) return;
+  titleBusy = true;
+  try {
+    const ease = {duration: 450, easing: 'ease-in-out', fill: 'forwards'};
+    await span.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(-6px)'}], ease).finished;
+    titleAt = (titleAt + 1) % CHOOSE.length;
+    span.lang = CHOOSE[titleAt][0];
+    span.textContent = CHOOSE[titleAt][1];
+    await span.animate([{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}], ease).finished;
+  } catch (e) { /* the page went away mid-fade */ }
+  titleBusy = false;
+}
 function cycleTitle(on) {
   clearInterval(titleTimer);
   const span = $('langTitle');
-  if (!on || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  titleTimer = setInterval(() => {
-    span.classList.add('out');
-    setTimeout(() => {
-      titleAt = (titleAt + 1) % CHOOSE.length;
-      span.lang = CHOOSE[titleAt][0];
-      span.textContent = CHOOSE[titleAt][1];
-      span.classList.remove('out');
-    }, 450);
-  }, 2600);
+  if (!on || matchMedia('(prefers-reduced-motion: reduce)').matches || !span.animate) return;
+  titleTimer = setInterval(() => nextTitle(span), 3000);
 }
+
 els.langChange.addEventListener('click', () => showLanguageStep(true));
 
 // The model in use stays loaded until the page closes or the language changes; then it downloads again.
