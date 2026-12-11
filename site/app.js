@@ -67,8 +67,7 @@ function changeSetting(key, value) {
   settings[key] = value;
   saveSettings();
   applySettings();
-  if (pipWindow) applySettings(pipWindow.document);
-  if (screenWindow && !screenWindow.closed) applySettings(screenWindow.document);
+  for (const m of mirrors) if (!m.win.closed) applySettings(m.win.document);
   showSettings();
   fitAll();
   if (key === 'awake') keepAwake(running && value);
@@ -97,18 +96,31 @@ const fitted = new Set();
 function fitCaptions(box) {
   const text = box.querySelector('.caption-text');
   if (!text) return;
-  const style = box.ownerDocument.defaultView.getComputedStyle(box);
+  const view = box.ownerDocument.defaultView;
+  const style = view.getComputedStyle(box);
   const w = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const h = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
   if (w <= 0 || h <= 0) return;
   const lh = 1.22, letters = LETTERS[settings.textSize] || 48;
-  const small = box.ownerDocument.defaultView.matchMedia('(pointer: coarse)').matches ? 22 : 16;
+  const small = view.matchMedia('(pointer: coarse)').matches ? 22 : 16;
   let size = w / (letters * LETTER_EM);
   size = Math.min(size, h / ((settings.fill ? 2 : settings.lines) * lh));  // at least two lines (or the chosen ones) fit
   size = Math.max(small, Math.min(size, 220));
-  const lines = settings.fill ? Math.max(1, Math.floor(h / (size * lh))) : settings.lines;
   box.style.setProperty('--cap-size', size.toFixed(1) + 'px');
+  // The height of one line as this browser lays it out (Firefox rounds line boxes, so 1.22 × the size is
+  // not always exact): the captions then show only whole lines, never a sliver of the one above.
+  let probe = text.querySelector('.cap-probe');
+  if (!probe) {
+    probe = box.ownerDocument.createElement('div');
+    probe.className = 'cap-probe';
+    probe.setAttribute('aria-hidden', 'true');
+    probe.textContent = 'Hg';
+    text.append(probe);
+  }
+  const line = probe.getBoundingClientRect().height || size * lh;
+  const lines = settings.fill ? Math.max(1, Math.floor(h / line)) : settings.lines;
   box.style.setProperty('--cap-lines', lines);
+  box.style.setProperty('--cap-maxh', Math.max(line, lines * line - 1).toFixed(2) + 'px');
 }
 
 function watchCaptions(box) {
@@ -759,131 +771,132 @@ document.addEventListener('mousemove', (e) => {
   }
 });
 
-// ---- floating captions (Document Picture-in-Picture: Chrome and Edge 116+; a pop-up elsewhere) ------
-let pipWindow = null;
-const floatNote = document.createElement('div');
-floatNote.className = 'welcome';
-floatNote.innerHTML = '<h1>The captions are floating</h1><p class="sub"></p>';
+// ---- caption windows: Float (a small window above the others) and Second screen (a projector) -----
+// Both are captions only, with the same text as this window: the main window keeps its own captions and
+// all its buttons. Each is a document of our own, with the site's stylesheet and the display settings.
+const mirrors = new Set();  // {win, settled, live, growing, text}
 
+function captionWindow(win, extraClass) {
+  const doc = win.document;
+  doc.head.textContent = '';
+  const meta = doc.createElement('meta');
+  meta.setAttribute('charset', 'utf-8');
+  const link = doc.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = new URL('app.css', location.href).href;
+  doc.head.append(meta, link);
+  applySettings(doc);
+  doc.body.className = 'pip ' + (extraClass || '');
+  doc.body.innerHTML = '<section class="captions"><div class="caption-text"><div class="caption-inner">' +
+    '<span class="older"></span> <span></span> <span></span></div></div><p class="screen-hint"></p></section>';
+  const box = doc.querySelector('.captions');
+  const spans = doc.querySelectorAll('.caption-inner span');
+  const m = {win, settled: spans[0], live: spans[1], growing: spans[2], text: doc.querySelector('.caption-text'),
+             hint: doc.querySelector('.screen-hint')};
+  mirrors.add(m);
+  watchCaptions(box);
+  link.addEventListener('load', () => fitCaptions(box));  // sizes again once the stylesheet is in
+  mirrorCaption(caption);
+  const gone = () => mirrors.delete(m);
+  win.addEventListener('pagehide', gone);
+  win.addEventListener('beforeunload', gone);
+  return m;
+}
+
+function mirrorCaption(c) {
+  for (const m of mirrors) {
+    if (m.win.closed) { mirrors.delete(m); continue; }
+    m.settled.textContent = tailText(c.settled);
+    m.settled.classList.toggle('older', !!(c.live || c.growing));
+    m.live.textContent = c.live;
+    m.growing.textContent = c.growing;
+    setGaps(m.live, m.growing, c);  // no spaces between the parts of Chinese
+    m.text.lang = els.captionText.lang;
+  }
+}
+
+// When a caption window closes (its own close button, or ours), its button goes back to normal.
+function onClosed(win, done) {
+  win.addEventListener('pagehide', done);
+  const watch = setInterval(() => { if (win.closed) { clearInterval(watch); done(); } }, 1000);
+  window.addEventListener('pagehide', () => { if (!win.closed) win.close(); });
+}
+
+// Float: Document Picture-in-Picture (Chrome and Edge 116+) stays above every window, a full-screen
+// presentation too; elsewhere (Firefox, Safari) a small window of its own, which the browser cannot keep on top.
+let pipWindow = null;
 async function toggleFloat() {
-  if (pipWindow) { pipWindow.close(); return; }
-  const width = Math.min(1200, screen.availWidth - 40);
-  const height = Math.max(140, Math.min(320, Math.round(width / ((LETTERS[settings.textSize] || 48) * LETTER_EM) * 1.22 * 3 + 24)));  // about three lines
-  let onTop = true;
-  if ('documentPictureInPicture' in window) {
-    pipWindow = await documentPictureInPicture.requestWindow({width, height});
+  if (pipWindow && !pipWindow.closed) { pipWindow.close(); return; }
+  const width = Math.min(1000, screen.availWidth - 40);
+  const height = 180;  // about three lines at the start; the captions follow any size it is given
+  let onTop = true, win;
+  if (window.documentPictureInPicture) {
+    win = await window.documentPictureInPicture.requestWindow({width, height});
   } else {
-    pipWindow = window.open('', 'nowcaption-captions', `popup,width=${width},height=${height}`);
-    if (!pipWindow) {
+    win = window.open('', 'nowcaption-float', `popup,width=${width},height=${height}`);
+    if (!win) {
       setStatus('The browser blocked the caption window: allow pop-ups for this page, then press Float again.');
       return;
     }
     onTop = false;
   }
-  const doc = pipWindow.document;
-  doc.title = 'Captions';
-  const link = doc.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = new URL('app.css', location.href).href;
-  doc.head.append(link);
-  applySettings(doc);
-  doc.body.classList.add('pip');
-  doc.body.append(els.captionBox);
-  watchCaptions(els.captionBox);  // an observer of the floating window's own, for its size
-  els.stage.prepend(floatNote);
-  floatNote.querySelector('.sub').textContent = onTop
-    ? 'They stay above other windows. Close the small window, or press Float again, to bring them back here.'
-    : 'This browser cannot keep that window above others (Chrome and Edge can). Close it, or press Float again, to bring the captions back here.';
+  pipWindow = win;
+  win.document.title = 'Captions';
+  captionWindow(win, 'float');
   els.floatBtn.setAttribute('aria-pressed', 'true');
-  const back = () => {
-    if (!pipWindow) return;
-    floatNote.remove();
-    els.stage.prepend(els.captionBox);
-    fitted.add(els.captionBox);
-    requestAnimationFrame(() => fitCaptions(els.captionBox));
-    pipWindow = null;
+  setStatus(onTop ? 'The captions float above other windows.'
+                  : 'The captions are in their own window. This browser cannot keep it above others (Chrome and Edge can).');
+  onClosed(win, () => {
+    if (pipWindow === win) pipWindow = null;
     els.floatBtn.setAttribute('aria-pressed', 'false');
-  };
-  pipWindow.addEventListener('pagehide', back);
-  if (!onTop) {
-    pipWindow.addEventListener('beforeunload', back);
-    window.addEventListener('pagehide', () => { if (pipWindow) pipWindow.close(); });
-  }
+  });
 }
 els.floatBtn.addEventListener('click', () => toggleFloat().catch(e => setStatus('Could not float the captions: ' + e.message)));
 
-// ---- second screen: a captions-only window for a projector or a TV; the buttons stay on this screen ----
-let screenWindow = null, screenEls = null, screenHintTimer = null;
-
+// Second screen: a captions-only window for a projector or a TV; Chrome and Edge open it on the other screen.
+let screenWindow = null, screenHintTimer = null;
 async function toggleSecondScreen() {
   if (screenWindow && !screenWindow.closed) { screenWindow.close(); return; }
   let features = 'popup,width=1280,height=720', placed = false;
   try {
-    // Chrome and Edge can open it straight on the other screen (they ask once to "manage windows")
-    if ('getScreenDetails' in window) {
+    if ('getScreenDetails' in window) {  // asks once to "manage windows"
       const details = await window.getScreenDetails();
-      const other = details.screens.find(s => s !== details.currentScreen);
+      const other = details.screens.find(sc => sc !== details.currentScreen);
       if (other) {
         features = `popup,left=${other.availLeft},top=${other.availTop},width=${other.availWidth},height=${other.availHeight}`;
         placed = true;
       }
     }
   } catch (e) { /* not allowed: it opens here, to be dragged across */ }
-  screenWindow = window.open('', 'nowcaption-screen', features);
-  if (!screenWindow) {
+  const win = window.open('', 'nowcaption-screen', features);
+  if (!win) {
     setStatus('The browser blocked the caption window: allow pop-ups for this page, then press Second screen again.');
     return;
   }
-  const doc = screenWindow.document;
-  doc.title = 'NowCaption Web: captions';
-  doc.head.textContent = '';
-  const link = doc.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = new URL('app.css', location.href).href;
-  doc.head.append(link);
-  applySettings(doc);
-  doc.body.className = 'pip screen';
-  doc.body.innerHTML = '<section class="captions"><div class="caption-text"><div class="caption-inner">' +
-    '<span class="older"></span> <span></span> <span></span></div></div>' +
-    '<p class="screen-hint"></p></section>';
-  watchCaptions(doc.querySelector('.captions'));
-  const spans = doc.querySelectorAll('.caption-inner span');
-  screenEls = {settled: spans[0], live: spans[1], growing: spans[2], hint: doc.querySelector('.screen-hint'),
-               text: doc.querySelector('.caption-text')};
-  screenEls.hint.textContent = (placed ? '' : 'Drag this window to the projector, then ') +
-    (placed ? 'Double-click' : 'double-click') + ' for full screen · Esc to leave';
+  screenWindow = win;
+  win.document.title = 'NowCaption Web: captions';
+  const m = captionWindow(win, 'screen');
+  const doc = win.document;
+  m.hint.textContent = (placed ? 'Double-click' : 'Drag this window to the projector, then double-click') +
+    ' for full screen · Esc to leave';
   const showHint = () => {
     if (doc.fullscreenElement) return;
-    screenEls.hint.classList.add('show');
+    m.hint.classList.add('show');
     clearTimeout(screenHintTimer);
-    screenHintTimer = setTimeout(() => screenEls && screenEls.hint.classList.remove('show'), 4000);
+    screenHintTimer = setTimeout(() => m.hint.classList.remove('show'), 4000);
   };
   doc.addEventListener('dblclick', () => {
     if (doc.fullscreenElement) doc.exitFullscreen();
     else doc.documentElement.requestFullscreen().catch(() => {});
   });
-  doc.addEventListener('fullscreenchange', () => { if (doc.fullscreenElement) screenEls.hint.classList.remove('show'); else showHint(); });
+  doc.addEventListener('fullscreenchange', () => { if (doc.fullscreenElement) m.hint.classList.remove('show'); else showHint(); });
   doc.addEventListener('mousemove', showHint);
   showHint();
-  mirrorCaption(caption);
   els.screenBtn.setAttribute('aria-pressed', 'true');
-  const closed = () => {
-    screenWindow = screenEls = null;
+  onClosed(win, () => {
+    if (screenWindow === win) screenWindow = null;
     els.screenBtn.setAttribute('aria-pressed', 'false');
-  };
-  screenWindow.addEventListener('pagehide', closed);
-  const watch = setInterval(() => { if (!screenWindow || screenWindow.closed) { clearInterval(watch); if (screenWindow) closed(); } }, 1000);
-  window.addEventListener('pagehide', () => { if (screenWindow) screenWindow.close(); });
-}
-
-function mirrorCaption(c) {
-  if (!screenEls || !screenWindow || screenWindow.closed) return;
-  screenEls.settled.textContent = tailText(c.settled);
-  screenEls.settled.classList.toggle('older', !!(c.live || c.growing));
-  screenEls.live.textContent = c.live;
-  screenEls.growing.textContent = c.growing;
-  setGaps(screenEls.live, screenEls.growing, c);  // no spaces between the parts of Chinese
-  screenEls.text.lang = els.captionText.lang;
+  });
 }
 els.screenBtn.addEventListener('click', () => toggleSecondScreen().catch(e => setStatus('Could not open the caption window: ' + e.message)));
 
