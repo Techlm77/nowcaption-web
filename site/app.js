@@ -11,7 +11,9 @@ const els = {
   settingsBtn: $('settingsBtn'), installBtn: $('installBtn'), startBtn: $('startBtn'), bigStartBtn: $('bigStartBtn'),
   captionBox: $('captionBox'), capSettled: $('capSettled'), capLive: $('capLive'), capGrowing: $('capGrowing'),
   welcome: $('welcome'), waiting: $('waiting'), srcMic: $('srcMic'), srcShare: $('srcShare'),
-  micChoice: $('micChoice'), micSelect: $('micSelect'),
+  micChoice: $('micChoice'), micSelect: $('micSelect'), langSelects: [$('langSelect2')],
+  langStep: $('langStep'), langGrid: $('langGrid'), langChipName: $('langChipName'), langChange: $('langChange'),
+  captionText: $('captionText'), langList: $('langList'), langsEmpty: $('langsEmpty'),
   placeholderNote: $('placeholderNote'), message: $('message'),
   progress: $('progress'), progressFill: $('progressFill'), progressText: $('progressText'),
   transcriptPanel: $('transcriptPanel'), transcriptList: $('transcriptList'), transcriptEmpty: $('transcriptEmpty'),
@@ -27,7 +29,7 @@ const els = {
 
 // ---- settings -------------------------------------------------------------------------------------
 const DEFAULTS = {textSize: 4, fill: true, lines: 3, theme: 'dark', font: 'legible', bold: false, centre: false,
-                  upper: false, dim: true, awake: true, source: 'mic', micId: '', fixes: []};
+                  upper: false, dim: true, awake: true, source: 'mic', micId: '', fixes: [], lang: 'en'};
 const settings = Object.assign({}, DEFAULTS);
 try { Object.assign(settings, JSON.parse(localStorage.getItem('nowcaption-web') || '{}')); } catch (e) { /* none */ }
 if (!Array.isArray(settings.fixes)) settings.fixes = [];
@@ -156,7 +158,7 @@ function renderWords() {
 function wordsChanged() {
   saveSettings();
   renderWords();
-  worker.postMessage({type: 'fixes', list: settings.fixes});
+  if (worker) worker.postMessage({type: 'fixes', list: settings.fixes});
 }
 els.wordForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -174,25 +176,193 @@ const query = new URLSearchParams(location.search);
 const trace = query.get('trace') === '1' ? {captions: [], load: [], lineWords: 0} : null;
 if (trace) window.__trace = trace;
 
-// ---- the engine worker ----------------------------------------------------------------------------
-const worker = new Worker('engine-worker.js');
+// ---- languages: models/catalogue.json (make-models-json.py) -----------------------------------------
+let languages = [];            // the catalogue's languages, English first
+const downloadedLangs = new Set();  // codes of the languages whose model is in this browser's cache
+
+function langEntry(code = settings.lang) { return languages.find(l => l.code === code) || null; }
+function langName(code = settings.lang) { const l = langEntry(code); return l ? l.name : (code === 'en' ? 'English' : code); }
+// "Spanish (Español)": the English name, then the language's own (as the desktop app names it)
+function langTitle(l) {
+  if (!l.native || l.native === l.name) return l.name;
+  const name = l.name.endsWith(')') && l.name.includes(' (') ? l.name.slice(0, l.name.indexOf(' (')) : l.name;
+  return name + ' (' + l.native + ')';
+}
+const HTML_LANG = {zh: 'zh-Hans'};  // for the right glyphs and screen readers
+
+async function loadLanguages() {
+  try {
+    const r = await fetch('models/catalogue.json', {cache: 'no-cache'});
+    if (!r.ok) throw new Error(r.status);
+    languages = (await r.json()).languages || [];
+  } catch (e) {
+    languages = [];
+  }
+  await checkDownloaded();
+  if (!langEntry() && languages.length) changeLanguage('en');
+  renderLanguages();
+  if (!settings.langChosen && languages.length > 1 && !running) showLanguageStep(true);  // a first visit
+}
+
+async function checkDownloaded() {
+  downloadedLangs.clear();
+  if (!window.caches) return;
+  for (const l of languages) {
+    try {
+      if ((await caches.has(l.cache)) && (await (await caches.open(l.cache)).match('model-files/complete'))) downloadedLangs.add(l.code);
+    } catch (e) { /* no storage here */ }
+  }
+}
+
+function renderLanguages() {
+  for (const sel of els.langSelects) {  // on the welcome card, and in Display settings
+    sel.textContent = '';
+    for (const l of languages)
+      sel.append(new Option(langTitle(l) + (downloadedLangs.has(l.code) ? '' : ' · ' + mb(l.bytes) + ' download'), l.code));
+    if (!languages.length) sel.append(new Option('English', 'en'));
+    sel.value = settings.lang;
+  }
+  renderLanguageGrid();
+  const current = langEntry();
+  els.langChipName.textContent = current ? (current.native || current.name) + (current.native && current.native !== current.name ? ' · ' + current.name.replace(/ \(.*\)$/, '') : '') : 'English';
+  const lang = HTML_LANG[settings.lang] || settings.lang;
+  els.captionText.lang = lang;
+  els.transcriptList.lang = lang;
+  // Display settings: the languages kept on this computer, each can be removed to free the space
+  els.langList.textContent = '';
+  for (const l of languages) {
+    if (!downloadedLangs.has(l.code)) continue;
+    const li = document.createElement('li');
+    const name = document.createElement('span'); name.className = 'write'; name.textContent = langTitle(l);
+    const size = document.createElement('span'); size.className = 'heard'; size.textContent = mb(l.bytes);
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = 'Remove';
+    x.setAttribute('aria-label', 'Remove ' + l.name + ' from this device');
+    x.addEventListener('click', () => removeLanguage(l));
+    li.append(name, size, x);
+    els.langList.append(li);
+  }
+  els.langsEmpty.hidden = els.langList.children.length > 0;
+}
+
+// The first screen of a first visit: every language as a tile, in its own name, the browser's own language
+// first. Chosen once; "Change" on the start card (or Display settings) brings the tiles back.
+function browserLanguage() {
+  for (const tag of navigator.languages || [navigator.language || 'en']) {
+    const code = String(tag).toLowerCase().split('-')[0];
+    const alias = {nb: 'no', nn: 'no', cmn: 'zh'}[code] || code;
+    if (languages.some(l => l.code === alias)) return alias;
+  }
+  return 'en';
+}
+
+function renderLanguageGrid() {
+  const grid = els.langGrid;
+  grid.textContent = '';
+  const suggested = browserLanguage();
+  const order = [...languages].sort((a, b) =>
+    (b.code === suggested) - (a.code === suggested) || (b.code === 'en') - (a.code === 'en') || a.name.localeCompare(b.name));
+  for (const l of order) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lang-tile';
+    b.setAttribute('role', 'listitem');
+    if (l.code === settings.lang) b.setAttribute('aria-current', 'true');
+    const native = document.createElement('span');
+    native.className = 'native';
+    native.textContent = l.native || l.name;
+    native.lang = HTML_LANG[l.code] || l.code;
+    const english = document.createElement('span');
+    english.className = 'english';
+    english.textContent = l.native && l.native !== l.name ? l.name : '';
+    const note = document.createElement('span');
+    note.className = 'note';
+    note.textContent = l.code === suggested && l.code !== 'en' ? 'Your browser’s language' :
+      downloadedLangs.has(l.code) ? 'Ready on this device' : mb(l.bytes) + ' download';
+    b.append(native, english, note);
+    b.addEventListener('click', () => {
+      settings.langChosen = true;
+      saveSettings();
+      els.langStep.hidden = true;
+      els.welcome.hidden = false;
+      changeLanguage(l.code);
+    });
+    grid.append(b);
+  }
+}
+
+function showLanguageStep(show) {
+  els.langStep.hidden = !show;
+  els.welcome.hidden = show;
+}
+els.langChange.addEventListener('click', () => showLanguageStep(true));
+
+// The model in use stays loaded until the page closes or the language changes; then it downloads again.
+async function removeLanguage(l) {
+  try { await caches.delete(l.cache); } catch (e) { /* gone already */ }
+  await checkDownloaded();
+  renderLanguages();
+}
+
+// Another language: a new engine worker, so the old model's memory goes with the old one. The words still
+// being spoken in the old language are finished first, so the transcript keeps them.
+async function changeLanguage(code) {
+  if (code === settings.lang && worker) return;
+  if (running) stop();
+  settings.lang = code;
+  saveSettings();
+  renderLanguages();
+  if (worker) {
+    const old = worker;
+    worker = null;
+    old.postMessage({type: 'finish'});
+    await new Promise(resolve => {
+      const t = setTimeout(resolve, 1000);
+      old.addEventListener('message', (e) => { if (e.data.type === 'sync') { clearTimeout(t); resolve(); } });
+      old.postMessage({type: 'sync'});
+    });
+    old.terminate();
+    engineWaiters.forEach(f => f.reject(new Error('the language changed')));
+    engineWaiters = [];
+  }
+  startWorker();
+}
+for (const sel of els.langSelects) sel.addEventListener('change', () => changeLanguage(sel.value));
+
+
+// ---- the engine worker: one per language ------------------------------------------------------------
+let worker = null;
 let engineState = 'starting';   // need-download | loading | ready | error
 let engineWaiters = [];
 const mb = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
 
-worker.onmessage = (e) => {
-  const m = e.data;
+function startWorker() {
+  const w = new Worker('engine-worker.js');
+  worker = w;
+  engineState = 'starting';
+  els.message.hidden = true;
+  // an old language's worker still hands over the lines it finishes (see changeLanguage)
+  w.onmessage = (e) => { if (w === worker || e.data.type === 'line') onEngineMessage(e.data); };
+  w.onerror = (e) => { if (w === worker) showMessage('The speech engine stopped: ' + (e.message || 'unknown error')); };
+  w.postMessage({type: 'fixes', list: settings.fixes});
+  w.postMessage({type: 'init', lang: settings.lang, download: false});  // loads at once if downloaded before
+}
+
+function onEngineMessage(m) {
   if (m.type === 'status') {
     engineState = m.state;
+    const name = langName(m.lang);
     if (m.state === 'need-download') {
-      els.placeholderNote.textContent = 'The first start downloads the speech model (' + mb(m.bytes) + ') once. After that it works offline.';
+      els.placeholderNote.textContent = 'The first start in ' + name + ' downloads its speech model (' + mb(m.bytes) + ') once. After that it works offline.';
+      if (downloadedLangs.delete(m.lang)) renderLanguages();
     } else if (m.state === 'loading') {
-      setStatus('Loading the speech model…');
+      els.placeholderNote.textContent = '';
+      setStatus('Loading the ' + name + ' speech model…');
     } else if (m.state === 'ready') {
       els.progress.hidden = true;
       els.placeholderNote.textContent = '';
-      els.engineText.textContent = 'English' + (m.punctuation ? '' : ' (no punctuation)') + ' · runs on this device';
+      els.engineText.textContent = name + (m.punctuation || m.lang !== 'en' ? '' : ' (no punctuation)') + ' · runs on this device';
       setStatus(running ? listeningText() : 'Ready');
+      if (!downloadedLangs.has(m.lang)) { downloadedLangs.add(m.lang); renderLanguages(); }
       engineWaiters.forEach(f => f.resolve());
       engineWaiters = [];
     } else if (m.state === 'error') {
@@ -203,7 +373,7 @@ worker.onmessage = (e) => {
   } else if (m.type === 'progress') {
     els.progress.hidden = false;
     els.progressFill.style.width = (m.total ? 100 * m.loaded / m.total : 0).toFixed(1) + '%';
-    els.progressText.textContent = 'Downloading the speech model: ' + mb(m.loaded) + ' of ' + mb(m.total);
+    els.progressText.textContent = 'Downloading the ' + langName() + ' speech model: ' + mb(m.loaded) + ' of ' + mb(m.total);
   } else if (m.type === 'caption') {
     // every word so far: the finished lines' and the live passage's (the settled text on screen is only the last 60 lines)
     if (trace) trace.captions.push({t: performance.now(), words: trace.lineWords + (m.live + ' ' + m.growing).split(/\s+/).filter(Boolean).length});
@@ -216,16 +386,13 @@ worker.onmessage = (e) => {
     if (trace) trace.load.push(m.load);
     els.cpuText.textContent = 'Speech engine: ' + Math.max(1, Math.round(m.load * 100)) + '% of one CPU core';
   }
-};
-worker.onerror = (e) => showMessage('The speech engine stopped: ' + (e.message || 'unknown error'));
-worker.postMessage({type: 'fixes', list: settings.fixes});
-worker.postMessage({type: 'init', download: false});  // loads at once if the model was downloaded before
+}
 
 function engineReady() {
   if (engineState === 'ready') return Promise.resolve();
   return new Promise((resolve, reject) => {
     engineWaiters.push({resolve, reject});
-    if (engineState !== 'loading') worker.postMessage({type: 'init', download: true});
+    if (engineState !== 'loading') worker.postMessage({type: 'init', lang: settings.lang, download: true});
   });
 }
 
@@ -239,12 +406,24 @@ function tailText(text, max = 1200) {
   return cut < 0 ? text.slice(-max) : text.slice(cut + 1);
 }
 
+// What goes between two parts of the passage: a space, or nothing inside Chinese (the worker's gaps).
+function gapText(c, i) { return c.gaps ? c.gaps[i] : ' '; }
+function liveText(c) { return c.live + (c.live && c.growing ? gapText(c, 1) : '') + c.growing; }
+// The text between the passage's three spans (any view of the captions has them: this page, the windows)
+function setGaps(liveSpan, growingSpan, c) {
+  for (const [span, i] of [[liveSpan, 0], [growingSpan, 1]]) {
+    const t = span.previousSibling;
+    if (t && t.nodeType === 3) t.nodeValue = gapText(c, i);
+  }
+}
+
 function renderCaption(c) {
   caption = c;
   els.capSettled.textContent = tailText(c.settled);
   els.capSettled.classList.toggle('older', !!(c.live || c.growing));  // after Stop nothing is newer: no dimming
   els.capLive.textContent = c.live;
   els.capGrowing.textContent = c.growing;
+  setGaps(els.capLive, els.capGrowing, c);
   if (c.settled || c.live || c.growing) els.waiting.hidden = true;
   mirrorCaption(c);
   if (!els.transcriptPanel.hidden) renderTranscriptPending();
@@ -275,14 +454,14 @@ function renderTranscript() {
 function renderTranscriptPending() {
   const last = els.transcriptList.lastElementChild;
   if (last && last.classList.contains('pending')) last.remove();
-  const now = [caption.live, caption.growing].filter(Boolean).join(' ');
+  const now = liveText(caption);
   if (now) els.transcriptList.append(transcriptItem(0, now, true));
   els.transcriptEmpty.hidden = !!(lines.length || now);
 }
 
 function transcriptText() {
   const out = lines.map(l => '[' + clock(l.time) + '] ' + l.text);
-  const now = [caption.live, caption.growing].filter(Boolean).join(' ');
+  const now = liveText(caption);
   if (now) out.push('[' + clock(Date.now()) + '] ' + now);
   return out.join('\n') + '\n';
 }
@@ -316,7 +495,7 @@ els.clearBtn.addEventListener('click', () => {
   els.clearBtn.dataset.sure = '';
   els.clearBtn.textContent = 'Clear';
   lines.length = 0;
-  worker.postMessage({type: 'clear'});
+  if (worker) worker.postMessage({type: 'clear'});
   renderCaption({settled: '', live: '', growing: ''});
   if (running) els.waiting.hidden = false;
   renderTranscript();
@@ -407,12 +586,13 @@ async function start() {
     sourceName = settings.source === 'mic' ? (track.label || 'the microphone') : (track.label ? '“' + track.label + '”' : 'the shared sound');
     track.addEventListener('ended', () => stop('The shared sound has ended.'));
     if (settings.source === 'mic') listMics();
-    if (engineState !== 'ready') setStatus('Loading the speech model…');
+    if (engineState !== 'ready') setStatus('Loading the ' + langName() + ' speech model…');
     await engineReady();
     await openAudio(sound);
     running = true;
     els.body.classList.add('running');
     els.welcome.hidden = true;
+    els.langStep.hidden = true;
     els.waiting.hidden = !!(caption.settled || caption.live || caption.growing);
     els.state.hidden = false;
     els.stateText.textContent = listeningText();
@@ -494,6 +674,7 @@ function meter(level) {
 function setStatus(text) { els.statusText.textContent = text; }
 
 function showMessage(text, plain) {
+  els.langStep.hidden = true;
   els.welcome.hidden = false;
   els.message.hidden = false;
   els.message.classList.toggle('plain', !!plain);
@@ -637,7 +818,8 @@ async function toggleSecondScreen() {
     '<p class="screen-hint"></p></section>';
   watchCaptions(doc.querySelector('.captions'));
   const spans = doc.querySelectorAll('.caption-inner span');
-  screenEls = {settled: spans[0], live: spans[1], growing: spans[2], hint: doc.querySelector('.screen-hint')};
+  screenEls = {settled: spans[0], live: spans[1], growing: spans[2], hint: doc.querySelector('.screen-hint'),
+               text: doc.querySelector('.caption-text')};
   screenEls.hint.textContent = (placed ? '' : 'Drag this window to the projector, then ') +
     (placed ? 'Double-click' : 'double-click') + ' for full screen · Esc to leave';
   const showHint = () => {
@@ -670,6 +852,8 @@ function mirrorCaption(c) {
   screenEls.settled.classList.toggle('older', !!(c.live || c.growing));
   screenEls.live.textContent = c.live;
   screenEls.growing.textContent = c.growing;
+  setGaps(screenEls.live, screenEls.growing, c);  // no spaces between the parts of Chinese
+  screenEls.text.lang = els.captionText.lang;
 }
 els.screenBtn.addEventListener('click', () => toggleSecondScreen().catch(e => setStatus('Could not open the caption window: ' + e.message)));
 
@@ -725,6 +909,8 @@ watchCaptions(els.captionBox);
 renderWords();
 chooseSource(settings.source === 'share' ? 'share' : 'mic');
 listMics();
+startWorker();
+loadLanguages();
 setStartButtons();
 window.addEventListener('beforeunload', (e) => {
   if (running) { e.preventDefault(); e.returnValue = ''; }

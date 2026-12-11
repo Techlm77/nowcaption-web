@@ -1,0 +1,850 @@
+{
+ "catalogue": 1,
+ "updated": "2026-12-09",
+ "base": "https://huggingface.co/Techlm77/nowcaption-models/resolve/main/",
+ "languages": [
+  {
+   "code": "en",
+   "name": "English",
+   "native": "English",
+   "id": "en-v4",
+   "cache": "nowcaption-model-en-621bdc03bec0",
+   "cased": false,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/english-v4/encoder.int8.onnx",
+    "decoder": "/models/english-v4/decoder.int8.onnx",
+    "joiner": "/models/english-v4/joiner.int8.onnx",
+    "tokens": "/models/english-v4/tokens.txt"
+   },
+   "punct": {
+    "model": "/models/english-punctuation/model.int8.onnx",
+    "vocab": "/models/english-punctuation/bpe.vocab"
+   },
+   "bytes": 125594237,
+   "files": [
+    {
+     "path": "english-v4/encoder.int8.onnx",
+     "size": 112539556,
+     "sha256": "3346e333cf42a42a48f7bd64c4627a719dbeba77c51eb69ebee2630a113fa943",
+     "fs": "/models/english-v4/encoder.int8.onnx"
+    },
+    {
+     "path": "english-v4/decoder.int8.onnx",
+     "size": 3981473,
+     "sha256": "47b74c5bfa2c66e1ca902055aa8715c8960f85bdc06d934d3c934fbc135969b2",
+     "fs": "/models/english-v4/decoder.int8.onnx"
+    },
+    {
+     "path": "english-v4/joiner.int8.onnx",
+     "size": 1421382,
+     "sha256": "5cd8f63e2b7a184fc13eef3ed7cbc4eb2cca65b0c5511121a3b0a91857fa03e9",
+     "fs": "/models/english-v4/joiner.int8.onnx"
+    },
+    {
+     "path": "english-v4/tokens.txt",
+     "size": 11896,
+     "sha256": "618dc110fc2213886b52e063ff42329bbdf37a266ca7705184090fa5f39f3131",
+     "fs": "/models/english-v4/tokens.txt"
+    },
+    {
+     "path": "english-punctuation/model.int8.onnx",
+     "size": 7490500,
+     "sha256": "9d611f445fe4a46186080fe161be6059d87d72eb88d3a8cb00c1a06e83a6067e",
+     "fs": "/models/english-punctuation/model.int8.onnx"
+    },
+    {
+     "path": "english-punctuation/bpe.vocab",
+     "size": 149430,
+     "sha256": "e118b7ad88c54db562517df49e1cffd4836d166c34fb190fd311d7f34eb238f5",
+     "fs": "/models/english-punctuation/bpe.vocab"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "english-v4/README.md"
+  },
+  {
+   "code": "zh",
+   "name": "Chinese (Mandarin)",
+   "native": "普通话",
+   "id": "nowcaption-zh-v1",
+   "cache": "nowcaption-model-zh-9e09d1999ace",
+   "cased": true,
+   "beam": 2,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/chinese-mandarin-v1/encoder.int8.onnx",
+    "decoder": "/models/chinese-mandarin-v1/decoder.int8.onnx",
+    "joiner": "/models/chinese-mandarin-v1/joiner.int8.onnx",
+    "tokens": "/models/chinese-mandarin-v1/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 135271237,
+   "files": [
+    {
+     "path": "chinese-mandarin-v1/encoder.int8.onnx",
+     "size": 123731501,
+     "sha256": "1ddf69b92ff08bb101865981120fad180698699bdf8c33550d03f50e9bcfd747",
+     "fs": "/models/chinese-mandarin-v1/encoder.int8.onnx"
+    },
+    {
+     "path": "chinese-mandarin-v1/decoder.int8.onnx",
+     "size": 7000996,
+     "sha256": "d360ee13f1accd760ffd7d1ce8b60a8f756bf30d15cf79159d375a6f7ea57535",
+     "fs": "/models/chinese-mandarin-v1/decoder.int8.onnx"
+    },
+    {
+     "path": "chinese-mandarin-v1/joiner.int8.onnx",
+     "size": 4488132,
+     "sha256": "3592ab69ecf888063f5f9b0ba1c2f8d8f9554b5dc5c83879167978c86371d04f",
+     "fs": "/models/chinese-mandarin-v1/joiner.int8.onnx"
+    },
+    {
+     "path": "chinese-mandarin-v1/tokens.txt",
+     "size": 50608,
+     "sha256": "40434a49618071ff0ec340cf5509707e4f7c9492d1513b112c8691961bebe09e",
+     "fs": "/models/chinese-mandarin-v1/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "chinese-mandarin-v1/README.txt"
+  },
+  {
+   "code": "cs",
+   "name": "Czech",
+   "native": "Čeština",
+   "id": "nowcaption-cs-v4",
+   "cache": "nowcaption-model-cs-310af477db0b",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/czech-v4/encoder.int8.onnx",
+    "decoder": "/models/czech-v4/decoder.int8.onnx",
+    "joiner": "/models/czech-v4/joiner.int8.onnx",
+    "tokens": "/models/czech-v4/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129144075,
+   "files": [
+    {
+     "path": "czech-v4/encoder.int8.onnx",
+     "size": 123731897,
+     "sha256": "31747c0d4eee619a5fe0f113b3dccb7ec43e636f20f20fa351d04a2c44014843",
+     "fs": "/models/czech-v4/encoder.int8.onnx"
+    },
+    {
+     "path": "czech-v4/decoder.int8.onnx",
+     "size": 3981474,
+     "sha256": "2e56097b68e209873a5287a6e06278bbb98e71521d9a926de9541956bf709a02",
+     "fs": "/models/czech-v4/decoder.int8.onnx"
+    },
+    {
+     "path": "czech-v4/joiner.int8.onnx",
+     "size": 1421402,
+     "sha256": "1114d35158bb16adcfe8e17f47b1ba4bb67d18516e80a5c1bcef787b1bd032e2",
+     "fs": "/models/czech-v4/joiner.int8.onnx"
+    },
+    {
+     "path": "czech-v4/tokens.txt",
+     "size": 9302,
+     "sha256": "f00295f063284099d2872261a37967acfaced078cfcba558d79bcb1e1080df3f",
+     "fs": "/models/czech-v4/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "czech-v4/README.txt"
+  },
+  {
+   "code": "da",
+   "name": "Danish",
+   "native": "Dansk",
+   "id": "nowcaption-da-v3",
+   "cache": "nowcaption-model-da-d3870348a583",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/danish-v3/encoder.int8.onnx",
+    "decoder": "/models/danish-v3/decoder.int8.onnx",
+    "joiner": "/models/danish-v3/joiner.int8.onnx",
+    "tokens": "/models/danish-v3/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129143468,
+   "files": [
+    {
+     "path": "danish-v3/encoder.int8.onnx",
+     "size": 123731332,
+     "sha256": "b637436e31b7f8aeeadd2af0f3b2a86226e8b9aa5a3e7fb1537fb960baeb25ed",
+     "fs": "/models/danish-v3/encoder.int8.onnx"
+    },
+    {
+     "path": "danish-v3/decoder.int8.onnx",
+     "size": 3981474,
+     "sha256": "3e77f04ebf7cc75b3fb4ceebf141fda42e25a9e5c8869781ee22e002c269fea2",
+     "fs": "/models/danish-v3/decoder.int8.onnx"
+    },
+    {
+     "path": "danish-v3/joiner.int8.onnx",
+     "size": 1421427,
+     "sha256": "4e3386c99a4832dee783e1baae5ed6999942b2dbf13162868dc9ba7e75cfca7b",
+     "fs": "/models/danish-v3/joiner.int8.onnx"
+    },
+    {
+     "path": "danish-v3/tokens.txt",
+     "size": 9235,
+     "sha256": "43511df24da871b4653e9f1cc23188753df8110f2bab0a22cedead26d889f833",
+     "fs": "/models/danish-v3/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "danish-v3/README.txt"
+  },
+  {
+   "code": "nl",
+   "name": "Dutch",
+   "native": "Nederlands",
+   "id": "nowcaption-nl-v4",
+   "cache": "nowcaption-model-nl-e547a1d264b0",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/dutch-v4/encoder.int8.onnx",
+    "decoder": "/models/dutch-v4/decoder.int8.onnx",
+    "joiner": "/models/dutch-v4/joiner.int8.onnx",
+    "tokens": "/models/dutch-v4/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129144595,
+   "files": [
+    {
+     "path": "dutch-v4/encoder.int8.onnx",
+     "size": 123731605,
+     "sha256": "47adb5f828ae7164fc08cd8a3dee0012ada38fd52b4750b8854a63ac03cb50dd",
+     "fs": "/models/dutch-v4/encoder.int8.onnx"
+    },
+    {
+     "path": "dutch-v4/decoder.int8.onnx",
+     "size": 3981473,
+     "sha256": "a6dd9307812412906dc6cfcd1d379ed0a5cc12169876f037d87fda2ad450d946",
+     "fs": "/models/dutch-v4/decoder.int8.onnx"
+    },
+    {
+     "path": "dutch-v4/joiner.int8.onnx",
+     "size": 1421451,
+     "sha256": "338737a1062aae032ba89ad5aba74191da6b48fbb9ceb18c8f03c27fb95536c2",
+     "fs": "/models/dutch-v4/joiner.int8.onnx"
+    },
+    {
+     "path": "dutch-v4/tokens.txt",
+     "size": 10066,
+     "sha256": "62f33ee4b424d18eca1945a67869195f5b4bb1a873de567a8c4d2c62deae6e9d",
+     "fs": "/models/dutch-v4/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "dutch-v4/README.txt"
+  },
+  {
+   "code": "fi",
+   "name": "Finnish",
+   "native": "Suomi",
+   "id": "nowcaption-fi-v1",
+   "cache": "nowcaption-model-fi-bb5e29cf638a",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/finnish-v1/encoder.int8.onnx",
+    "decoder": "/models/finnish-v1/decoder.int8.onnx",
+    "joiner": "/models/finnish-v1/joiner.int8.onnx",
+    "tokens": "/models/finnish-v1/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129143443,
+   "files": [
+    {
+     "path": "finnish-v1/encoder.int8.onnx",
+     "size": 123731402,
+     "sha256": "99d860aa8b312338e286ddab60809a695a39755be2d9df86f79feeadf197760f",
+     "fs": "/models/finnish-v1/encoder.int8.onnx"
+    },
+    {
+     "path": "finnish-v1/decoder.int8.onnx",
+     "size": 3981473,
+     "sha256": "c7694d09a8682603ed9569114f7ea3b8862246952db8ec9a1f7997f427d3743a",
+     "fs": "/models/finnish-v1/decoder.int8.onnx"
+    },
+    {
+     "path": "finnish-v1/joiner.int8.onnx",
+     "size": 1421304,
+     "sha256": "1bc01972a9fd1fbf2461aafed95c87065195de8bd3ddc21783aa85e29bae9076",
+     "fs": "/models/finnish-v1/joiner.int8.onnx"
+    },
+    {
+     "path": "finnish-v1/tokens.txt",
+     "size": 9264,
+     "sha256": "fc7365dec90d995c4a751120672c51b1a174688b50209d0e729e25cef79c07b9",
+     "fs": "/models/finnish-v1/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "finnish-v1/README.txt"
+  },
+  {
+   "code": "fr",
+   "name": "French",
+   "native": "Français",
+   "id": "nowcaption-fr-v4",
+   "cache": "nowcaption-model-fr-309c8aea4929",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/french-v4/encoder.int8.onnx",
+    "decoder": "/models/french-v4/decoder.int8.onnx",
+    "joiner": "/models/french-v4/joiner.int8.onnx",
+    "tokens": "/models/french-v4/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129144299,
+   "files": [
+    {
+     "path": "french-v4/encoder.int8.onnx",
+     "size": 123731629,
+     "sha256": "ca586d442c2b46a6a3331e9146206744c3637f3cd3ad06f2a4b897907a7c05fe",
+     "fs": "/models/french-v4/encoder.int8.onnx"
+    },
+    {
+     "path": "french-v4/decoder.int8.onnx",
+     "size": 3981474,
+     "sha256": "919082bf0a9b50bd1bce94bacce8fff3aca3b29f0e6b09ac8c7d32e325c69452",
+     "fs": "/models/french-v4/decoder.int8.onnx"
+    },
+    {
+     "path": "french-v4/joiner.int8.onnx",
+     "size": 1421433,
+     "sha256": "5942521a6be874788196c28903e42a3b19dc426f8fbf36cb438809fedee7a5bf",
+     "fs": "/models/french-v4/joiner.int8.onnx"
+    },
+    {
+     "path": "french-v4/tokens.txt",
+     "size": 9763,
+     "sha256": "c760ae3fb7b58daec6771b99916dfdfdaeed1921253bd0e9a2ccb72ce0f2c25f",
+     "fs": "/models/french-v4/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "french-v4/README.txt"
+  },
+  {
+   "code": "de",
+   "name": "German",
+   "native": "Deutsch",
+   "id": "nowcaption-de-v4",
+   "cache": "nowcaption-model-de-15ca059f8462",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/german-v4/encoder.int8.onnx",
+    "decoder": "/models/german-v4/decoder.int8.onnx",
+    "joiner": "/models/german-v4/joiner.int8.onnx",
+    "tokens": "/models/german-v4/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129144318,
+   "files": [
+    {
+     "path": "german-v4/encoder.int8.onnx",
+     "size": 123731660,
+     "sha256": "624097126c941b727713d83f8f0716c374dcb7cfcb90f7d71f55fbccba9b4f0d",
+     "fs": "/models/german-v4/encoder.int8.onnx"
+    },
+    {
+     "path": "german-v4/decoder.int8.onnx",
+     "size": 3981473,
+     "sha256": "23c57fec561bf56ae35221e8837269642155a9c46141239f1aa767fa2ef25afb",
+     "fs": "/models/german-v4/decoder.int8.onnx"
+    },
+    {
+     "path": "german-v4/joiner.int8.onnx",
+     "size": 1421422,
+     "sha256": "85f5ca03ce9233b8e49c9bd319911160a7e8886b98051150533234d01567254d",
+     "fs": "/models/german-v4/joiner.int8.onnx"
+    },
+    {
+     "path": "german-v4/tokens.txt",
+     "size": 9763,
+     "sha256": "41671d5c1ba6bc8c3af031c8b2363f7359cb8af654260cd6b6da1368137e386b",
+     "fs": "/models/german-v4/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "german-v4/README.txt"
+  },
+  {
+   "code": "el",
+   "name": "Greek",
+   "native": "Ελληνικά",
+   "id": "nowcaption-el-v1",
+   "cache": "nowcaption-model-el-588117d763c4",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/greek-v1/encoder.int8.onnx",
+    "decoder": "/models/greek-v1/decoder.int8.onnx",
+    "joiner": "/models/greek-v1/joiner.int8.onnx",
+    "tokens": "/models/greek-v1/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129145885,
+   "files": [
+    {
+     "path": "greek-v1/encoder.int8.onnx",
+     "size": 123731638,
+     "sha256": "a4b62c77c17713211b55d776bd148aead4c4a1fe650bcdf174d8e58eb841abb1",
+     "fs": "/models/greek-v1/encoder.int8.onnx"
+    },
+    {
+     "path": "greek-v1/decoder.int8.onnx",
+     "size": 3981474,
+     "sha256": "21278170641db8afc9be121cfccdac89674cf1ee89ce85b5ee08fddf6cd6d646",
+     "fs": "/models/greek-v1/decoder.int8.onnx"
+    },
+    {
+     "path": "greek-v1/joiner.int8.onnx",
+     "size": 1421378,
+     "sha256": "f14595d126e3733437713064f67ac8c1b31e167aaca939674be7293e44ca46db",
+     "fs": "/models/greek-v1/joiner.int8.onnx"
+    },
+    {
+     "path": "greek-v1/tokens.txt",
+     "size": 11395,
+     "sha256": "89161c5f537c00ea83ef13938dbfa65f6f771b393335ed88536765135c474589",
+     "fs": "/models/greek-v1/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "greek-v1/README.txt"
+  },
+  {
+   "code": "hu",
+   "name": "Hungarian",
+   "native": "Magyar",
+   "id": "nowcaption-hu-v1",
+   "cache": "nowcaption-model-hu-d249fd04f5a5",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/hungarian-v1/encoder.int8.onnx",
+    "decoder": "/models/hungarian-v1/decoder.int8.onnx",
+    "joiner": "/models/hungarian-v1/joiner.int8.onnx",
+    "tokens": "/models/hungarian-v1/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129143588,
+   "files": [
+    {
+     "path": "hungarian-v1/encoder.int8.onnx",
+     "size": 123731321,
+     "sha256": "971d3fc2aa0ac3d96020e804a6ad6aff21ccf1c339e1cc8b69b73207c8b399b3",
+     "fs": "/models/hungarian-v1/encoder.int8.onnx"
+    },
+    {
+     "path": "hungarian-v1/decoder.int8.onnx",
+     "size": 3981473,
+     "sha256": "b5cb14239a9f5a29bafe302c69966137c964c50d38be9a3607d8ceb75601067e",
+     "fs": "/models/hungarian-v1/decoder.int8.onnx"
+    },
+    {
+     "path": "hungarian-v1/joiner.int8.onnx",
+     "size": 1421386,
+     "sha256": "7ad87f844b3ade051d1ef01a415b5adac40ed39b3662a35e47adf5fe9769965e",
+     "fs": "/models/hungarian-v1/joiner.int8.onnx"
+    },
+    {
+     "path": "hungarian-v1/tokens.txt",
+     "size": 9408,
+     "sha256": "017e1c904300a8a330184589e38eb61843034b8453eab1b91982f0862bf8f91d",
+     "fs": "/models/hungarian-v1/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "hungarian-v1/README.txt"
+  },
+  {
+   "code": "it",
+   "name": "Italian",
+   "native": "Italiano",
+   "id": "nowcaption-it-v4",
+   "cache": "nowcaption-model-it-fcc73e9b1b2e",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/italian-v4/encoder.int8.onnx",
+    "decoder": "/models/italian-v4/decoder.int8.onnx",
+    "joiner": "/models/italian-v4/joiner.int8.onnx",
+    "tokens": "/models/italian-v4/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129144420,
+   "files": [
+    {
+     "path": "italian-v4/encoder.int8.onnx",
+     "size": 123731531,
+     "sha256": "41361e3d694b027a9b84683e5ab6eea4ec0070a95d71238ab335aecdb5bb042a",
+     "fs": "/models/italian-v4/encoder.int8.onnx"
+    },
+    {
+     "path": "italian-v4/decoder.int8.onnx",
+     "size": 3981473,
+     "sha256": "d00726c0aff876eda2815d198ff91eb9da1c26ef9f5a24f497d4b3dfaf4ca4d8",
+     "fs": "/models/italian-v4/decoder.int8.onnx"
+    },
+    {
+     "path": "italian-v4/joiner.int8.onnx",
+     "size": 1421407,
+     "sha256": "5e8f236a89d2d2a27a04d206d0502dfb92fe93ba75819d63c4eb2bdb236617a6",
+     "fs": "/models/italian-v4/joiner.int8.onnx"
+    },
+    {
+     "path": "italian-v4/tokens.txt",
+     "size": 10009,
+     "sha256": "942031353f9e9f081d10eca9cd97321cef10cc3f49328dd25b1d2b86c5d13068",
+     "fs": "/models/italian-v4/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "italian-v4/README.txt"
+  },
+  {
+   "code": "pl",
+   "name": "Polish",
+   "native": "Polski",
+   "id": "nowcaption-pl-v5",
+   "cache": "nowcaption-model-pl-84257e18f5fd",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/polish-v5/encoder.int8.onnx",
+    "decoder": "/models/polish-v5/decoder.int8.onnx",
+    "joiner": "/models/polish-v5/joiner.int8.onnx",
+    "tokens": "/models/polish-v5/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129144386,
+   "files": [
+    {
+     "path": "polish-v5/encoder.int8.onnx",
+     "size": 123731626,
+     "sha256": "58362dd27069bc7924640c4e6f6cc47f9d4215a3daee0a61b4033a15e454ee40",
+     "fs": "/models/polish-v5/encoder.int8.onnx"
+    },
+    {
+     "path": "polish-v5/decoder.int8.onnx",
+     "size": 3981474,
+     "sha256": "2af169638fbe3d2a0a8bc3cb7767828f3f140974ec88ce49a0b24f49ddd5cdbe",
+     "fs": "/models/polish-v5/decoder.int8.onnx"
+    },
+    {
+     "path": "polish-v5/joiner.int8.onnx",
+     "size": 1421401,
+     "sha256": "933105205892fb5fc033c4a8873efa993edc9301bcad53028141bafc22fdeb4c",
+     "fs": "/models/polish-v5/joiner.int8.onnx"
+    },
+    {
+     "path": "polish-v5/tokens.txt",
+     "size": 9885,
+     "sha256": "b32a05ce2d1027db19f73edbd1ca8fb169468586073d78a33257a9583005bc76",
+     "fs": "/models/polish-v5/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "polish-v5/README.txt"
+  },
+  {
+   "code": "pt",
+   "name": "Portuguese",
+   "native": "Português",
+   "id": "nowcaption-pt-v8",
+   "cache": "nowcaption-model-pt-c25f85d05efd",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/portuguese-v8/encoder.int8.onnx",
+    "decoder": "/models/portuguese-v8/decoder.int8.onnx",
+    "joiner": "/models/portuguese-v8/joiner.int8.onnx",
+    "tokens": "/models/portuguese-v8/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129144300,
+   "files": [
+    {
+     "path": "portuguese-v8/encoder.int8.onnx",
+     "size": 123731542,
+     "sha256": "2514dba68a2a6ec8634ad079e73f1dc0b06e48102bdbd5df029e7b1fb602ed97",
+     "fs": "/models/portuguese-v8/encoder.int8.onnx"
+    },
+    {
+     "path": "portuguese-v8/decoder.int8.onnx",
+     "size": 3981473,
+     "sha256": "7aa6f7867c8e02a22e1a3529d1eae0f8625c317237d6915c8606b2f4980b9d35",
+     "fs": "/models/portuguese-v8/decoder.int8.onnx"
+    },
+    {
+     "path": "portuguese-v8/joiner.int8.onnx",
+     "size": 1421425,
+     "sha256": "3acfb50dd5db468a3b0b6f4e418c9e24396814dcb4fda882eb3312f730b2208a",
+     "fs": "/models/portuguese-v8/joiner.int8.onnx"
+    },
+    {
+     "path": "portuguese-v8/tokens.txt",
+     "size": 9860,
+     "sha256": "bf332ef546de2a058efcb1d6ccc0071eb085170daa934b7da13e9fbb38849f33",
+     "fs": "/models/portuguese-v8/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "portuguese-v8/README.txt"
+  },
+  {
+   "code": "ro",
+   "name": "Romanian",
+   "native": "Română",
+   "id": "nowcaption-ro-v2",
+   "cache": "nowcaption-model-ro-9d5a0a057d27",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/romanian-v2/encoder.int8.onnx",
+    "decoder": "/models/romanian-v2/decoder.int8.onnx",
+    "joiner": "/models/romanian-v2/joiner.int8.onnx",
+    "tokens": "/models/romanian-v2/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129143583,
+   "files": [
+    {
+     "path": "romanian-v2/encoder.int8.onnx",
+     "size": 123731350,
+     "sha256": "cdc84e03f583f70ac4b15ed512571b7e6d9f359783fb3ae84ee468697e5021e0",
+     "fs": "/models/romanian-v2/encoder.int8.onnx"
+    },
+    {
+     "path": "romanian-v2/decoder.int8.onnx",
+     "size": 3981474,
+     "sha256": "354ee84de3cc39fb9fc519539a762cedb388278387d4c3825461a770f4d48282",
+     "fs": "/models/romanian-v2/decoder.int8.onnx"
+    },
+    {
+     "path": "romanian-v2/joiner.int8.onnx",
+     "size": 1421430,
+     "sha256": "dda67c95aa4ba2782e466ffd03cb9b5ed9d8702165cc97ab180160737232428d",
+     "fs": "/models/romanian-v2/joiner.int8.onnx"
+    },
+    {
+     "path": "romanian-v2/tokens.txt",
+     "size": 9329,
+     "sha256": "0ecb12e86bd68f689d58a8560f89e6ead86dffee0e2930eb0527173017fdf0f1",
+     "fs": "/models/romanian-v2/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "romanian-v2/README.txt"
+  },
+  {
+   "code": "ru",
+   "name": "Russian",
+   "native": "Русский",
+   "id": "nowcaption-ru-v3",
+   "cache": "nowcaption-model-ru-6b5de7d6db79",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/russian-v3/encoder.int8.onnx",
+    "decoder": "/models/russian-v3/decoder.int8.onnx",
+    "joiner": "/models/russian-v3/joiner.int8.onnx",
+    "tokens": "/models/russian-v3/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129146613,
+   "files": [
+    {
+     "path": "russian-v3/encoder.int8.onnx",
+     "size": 123731764,
+     "sha256": "414a35b2370f38294ed91a5b7d71e3af3b3a7796cc38e5a4a894235058e426bf",
+     "fs": "/models/russian-v3/encoder.int8.onnx"
+    },
+    {
+     "path": "russian-v3/decoder.int8.onnx",
+     "size": 3981473,
+     "sha256": "32e1de1c10ef831f0e4ade94e89fb039c29f97b5ae1469f8352a31d9e6e50b6c",
+     "fs": "/models/russian-v3/decoder.int8.onnx"
+    },
+    {
+     "path": "russian-v3/joiner.int8.onnx",
+     "size": 1421378,
+     "sha256": "89b041c1f28e7bd1a0ca86c9ccb3c0cb3911606137ea17867502668e07b01c2e",
+     "fs": "/models/russian-v3/joiner.int8.onnx"
+    },
+    {
+     "path": "russian-v3/tokens.txt",
+     "size": 11998,
+     "sha256": "4fc4919a83d918dc9c934350de036b562d6e68ef4725488210d1fbc62b072f3c",
+     "fs": "/models/russian-v3/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "russian-v3/README.txt"
+  },
+  {
+   "code": "es",
+   "name": "Spanish",
+   "native": "Español",
+   "id": "nowcaption-es-v4",
+   "cache": "nowcaption-model-es-7c41e4e25b81",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/spanish-v4/encoder.int8.onnx",
+    "decoder": "/models/spanish-v4/decoder.int8.onnx",
+    "joiner": "/models/spanish-v4/joiner.int8.onnx",
+    "tokens": "/models/spanish-v4/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129144247,
+   "files": [
+    {
+     "path": "spanish-v4/encoder.int8.onnx",
+     "size": 123731495,
+     "sha256": "cac7b6c942890f86312f81aff3d0c78557f87ff9a60050ae5b4e26c1206af890",
+     "fs": "/models/spanish-v4/encoder.int8.onnx"
+    },
+    {
+     "path": "spanish-v4/decoder.int8.onnx",
+     "size": 3981474,
+     "sha256": "a104c569606f2d3ef43bdf27d87d12a18ba568af791d517157998501a036248e",
+     "fs": "/models/spanish-v4/decoder.int8.onnx"
+    },
+    {
+     "path": "spanish-v4/joiner.int8.onnx",
+     "size": 1421377,
+     "sha256": "5fe877aa3e3721c1a541886a2074cdedfc4d06e814e470586b1c27e6a5b98d7a",
+     "fs": "/models/spanish-v4/joiner.int8.onnx"
+    },
+    {
+     "path": "spanish-v4/tokens.txt",
+     "size": 9901,
+     "sha256": "aaf9561615d4a120d1ddbb578be624b360ce5afc0cb1f7f404788cce87b5d8be",
+     "fs": "/models/spanish-v4/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "spanish-v4/README.txt"
+  },
+  {
+   "code": "sv",
+   "name": "Swedish",
+   "native": "Svenska",
+   "id": "nowcaption-sv-v4",
+   "cache": "nowcaption-model-sv-793f0f3750b5",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/swedish-v4/encoder.int8.onnx",
+    "decoder": "/models/swedish-v4/decoder.int8.onnx",
+    "joiner": "/models/swedish-v4/joiner.int8.onnx",
+    "tokens": "/models/swedish-v4/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129143620,
+   "files": [
+    {
+     "path": "swedish-v4/encoder.int8.onnx",
+     "size": 123731474,
+     "sha256": "bd191164f2ffac00009df207417f4f36b08da3fa83524730b8b45d5e8da21d4a",
+     "fs": "/models/swedish-v4/encoder.int8.onnx"
+    },
+    {
+     "path": "swedish-v4/decoder.int8.onnx",
+     "size": 3981473,
+     "sha256": "4746ae4b4f14f6c23cbff7fc14d2d54bef2841ea6a0843b997d768bd31851bb7",
+     "fs": "/models/swedish-v4/decoder.int8.onnx"
+    },
+    {
+     "path": "swedish-v4/joiner.int8.onnx",
+     "size": 1421423,
+     "sha256": "e416a10244be1c7da3c6d07c6e79e73e7f30512ab82a70c486b9674f27328584",
+     "fs": "/models/swedish-v4/joiner.int8.onnx"
+    },
+    {
+     "path": "swedish-v4/tokens.txt",
+     "size": 9250,
+     "sha256": "74c2ffaf601052961850cd11274e575b9e4a6725424d20e1d7242f178cf823ad",
+     "fs": "/models/swedish-v4/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "swedish-v4/README.txt"
+  },
+  {
+   "code": "uk",
+   "name": "Ukrainian",
+   "native": "Українська",
+   "id": "nowcaption-uk-v5",
+   "cache": "nowcaption-model-uk-0ac9b672a35f",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/ukrainian-v5/encoder.int8.onnx",
+    "decoder": "/models/ukrainian-v5/decoder.int8.onnx",
+    "joiner": "/models/ukrainian-v5/joiner.int8.onnx",
+    "tokens": "/models/ukrainian-v5/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129146823,
+   "files": [
+    {
+     "path": "ukrainian-v5/encoder.int8.onnx",
+     "size": 123731775,
+     "sha256": "261e91a12f25b5ddbebb04bed87b70c331b770caffab9397a81ced4e82faf938",
+     "fs": "/models/ukrainian-v5/encoder.int8.onnx"
+    },
+    {
+     "path": "ukrainian-v5/decoder.int8.onnx",
+     "size": 3981473,
+     "sha256": "88090172b3e0f233b317ad05dc48ecf4363887dda171975edc6419058a9da885",
+     "fs": "/models/ukrainian-v5/decoder.int8.onnx"
+    },
+    {
+     "path": "ukrainian-v5/joiner.int8.onnx",
+     "size": 1421446,
+     "sha256": "c8f9807855d97744b843e0f56de0a8b68f2e716db014f355b7f99a6c5b80c8bc",
+     "fs": "/models/ukrainian-v5/joiner.int8.onnx"
+    },
+    {
+     "path": "ukrainian-v5/tokens.txt",
+     "size": 12129,
+     "sha256": "e78e1e0284297437106fe6c521c94b019362f0ce3accca6d0e1443a3083bd4de",
+     "fs": "/models/ukrainian-v5/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "ukrainian-v5/README.txt"
+  }
+ ]
+}

@@ -1,28 +1,41 @@
-// NowCaption Web: the speech engine, in a Web Worker. It downloads the model once (kept in the
-// browser's Cache Storage), runs sherpa-onnx compiled to WebAssembly on one thread, resamples the
-// audio to 16 kHz and turns it into captions with the Captioner (captioner.js).
+// NowCaption Web: the speech engine, in a Web Worker. It downloads a language's model once (kept in the
+// browser's Cache Storage, a cache per language), runs sherpa-onnx compiled to WebAssembly on one thread,
+// resamples the audio to 16 kHz and turns it into captions with the Captioner (captioner.js).
+// One worker captions one language: the page starts a new worker for another, so the old model's memory
+// goes with the old worker.
 //
-// Messages in:  {type:'init', download}             load the model (download: allowed to fetch it)
+// Messages in:  {type:'init', lang, download}       load language lang (a code in models/catalogue.json,
+//                                                   English if none); download: allowed to fetch it
 //               {type:'audio-port'} + transferred MessagePort: audio blocks {samples, rate} arrive on it
-//               {type:'clear'} | {type:'finish'}
-// Messages out: {type:'status', state, ...}  state: 'need-download' | 'loading' | 'ready' | 'error'
+//               {type:'audio', samples, rate}       an audio block (tests: in order with the messages below)
+//               {type:'fixes', list} | {type:'clear'} | {type:'finish'} | {type:'sync', id} (answered as is)
+// Messages out: {type:'status', state, lang, ...}  state: 'need-download' (bytes) | 'loading' |
+//                                                  'ready' (loadMs, punctuation) | 'error' (message)
 //               {type:'progress', loaded, total}
-//               {type:'caption', settled, live, growing}
+//               {type:'caption', settled, live, growing, gaps}   gaps: what goes between settled and live,
+//                                                  and live and growing (' ', or '' inside Chinese)
 //               {type:'line', time, text}
 //               {type:'stats', load}            share of one CPU core the engine used (last 5 s)
 'use strict';
 
 const ENGINE_DIR = 'engine/';
 const ENGINE_GLUE = 'sherpa-onnx-wasm-nowcaption.js';
-const MODEL_CACHE = 'nowcaption-models';
+// The languages and their files: always from this site. Its "base" says where the files are downloaded
+// from (make-models-json.py): this site's models/ by default, Hugging Face on the website (it allows
+// cross-origin downloads; GitHub release downloads do not). The files are kept in the cache by their path,
+// not that address, so moving them downloads nothing again.
+const CATALOGUE = 'models/catalogue.json';
+const CACHE_PREFIX = 'nowcaption-model-';  // + language code + '-' + a hash of its files (catalogue "cache")
+const DONE_KEY = 'model-files/complete';   // written last: the language's files are all in its cache
 
-importScripts('captioner.js');
+importScripts('words.js', 'steady.js', 'captioner.js');
 
 let ready = null;          // Promise of the loaded engine
 let captioner = null;
 let resampler = null;
 let busyMs = 0, audioS = 0, statsAt = 0;
 let fixes = [];            // the user's word list, applied when the captioner exists
+let langCode = 'en';
 
 const post = (msg, transfer) => self.postMessage(msg, transfer || []);
 
@@ -38,32 +51,53 @@ self.Module = {
 importScripts(ENGINE_DIR + ENGINE_GLUE, ENGINE_DIR + 'sherpa-onnx-asr.js', ENGINE_DIR + 'sherpa-onnx-punct.js');
 
 // ---- model files: downloaded once, then read from Cache Storage -----------------------------------
-async function modelList() {
-  const r = await fetch('models/models.json', {cache: 'no-cache'});
-  if (!r.ok) throw new Error('models/models.json: ' + r.status);
-  const list = await r.json();  // {version, base, files: [{path, size, fs}]}
-  // the model files live under base: models/ on a test server, Hugging Face on the website (it allows
-  // browsers to download from it; GitHub's release downloads do not)
-  const base = new URL(list.base || '', new URL('models/models.json', self.location.href)).href;
-  for (const f of list.files) f.url = new URL(f.path, base).href;
-  return list;
+async function language(code) {
+  const r = await fetch(CATALOGUE, {cache: 'no-cache'});
+  if (!r.ok) throw new Error(CATALOGUE + ': ' + r.status);
+  const c = await r.json();
+  const lang = c.languages.find(l => l.code === code);
+  if (!lang) throw new Error('no speech model for the language "' + code + '"');
+  const base = new URL(c.base || '', new URL(CATALOGUE, self.location.href));
+  for (const f of lang.files) f.url = new URL(f.path, base).href;
+  lang.countUrl = new URL('config.json', base).href;
+  return lang;
 }
 
-async function cachedAll(list) {
-  const cache = await caches.open(MODEL_CACHE + '-' + list.version);
-  for (const f of list.files) if (!(await cache.match(f.url))) return false;
-  return true;
+// Hugging Face counts a model's downloads by requests for its config.json: one HEAD request each time a
+// browser downloads a language (never on later visits, when it comes from the cache). Nothing is sent
+// with it; a failure changes nothing.
+let counted = false;
+function countDownload(lang) {
+  if (counted || !lang.countUrl.startsWith('https://huggingface.co/')) return;
+  counted = true;
+  fetch(lang.countUrl, {method: 'HEAD', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'}).catch(() => {});
 }
 
-async function readFiles(list, download) {
-  const cache = await caches.open(MODEL_CACHE + '-' + list.version);
-  const total = list.files.reduce((n, f) => n + f.size, 0);
+async function downloaded(lang) {
+  return (await caches.has(lang.cache)) && !!(await (await caches.open(lang.cache)).match(DONE_KEY));
+}
+
+const fileKey = (f) => 'model-files/' + f.path;  // a key in the cache, never fetched
+class NotDownloaded extends Error {}
+
+async function sha256(bytes) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(d, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Each file of the language, from its cache or else downloaded (checked against its SHA-256, then kept),
+// handed to use(file, bytes) one at a time, so only one file's bytes are held at once.
+async function readFiles(lang, download, use) {
+  const cache = await caches.open(lang.cache);
+  const total = lang.files.reduce((n, f) => n + f.size, 0);
   let loaded = 0;
-  const out = [];
-  for (const f of list.files) {
-    let resp = await cache.match(f.url);
-    if (!resp) {
-      if (!download) throw new Error('not downloaded');
+  for (const f of lang.files) {
+    const kept = await cache.match(fileKey(f));
+    let buf = kept ? new Uint8Array(await kept.arrayBuffer()) : null;
+    if (buf && buf.length !== f.size) buf = null;  // cut short: fetch it again
+    if (!buf) {
+      if (!download) throw new NotDownloaded();
+      countDownload(lang);
       const net = await fetch(f.url);
       if (!net.ok || !net.body) throw new Error(f.path + ': ' + net.status);
       const reader = net.body.getReader();
@@ -76,42 +110,49 @@ async function readFiles(list, download) {
         got += value.length;
         post({type: 'progress', loaded: loaded + got, total});
       }
-      const buf = new Uint8Array(got);
+      buf = new Uint8Array(got);
       let at = 0;
       for (const p of parts) { buf.set(p, at); at += p.length; }
-      await cache.put(f.url, new Response(buf, {headers: {'content-type': 'application/octet-stream'}}));
-      out.push({fs: f.fs, data: buf});
-    } else {
-      out.push({fs: f.fs, data: new Uint8Array(await resp.arrayBuffer())});
+      parts.length = 0;
+      if (got !== f.size || (await sha256(buf)) !== f.sha256)
+        throw new Error('a downloaded file was damaged (' + f.path + '). Please try again.');
+      await cache.put(fileKey(f), new Response(buf, {headers: {'content-type': 'application/octet-stream'}}));
     }
     loaded += f.size;
     post({type: 'progress', loaded, total});
+    await use(f, buf);
   }
-  // old versions of the model are no longer needed
+  await cache.put(DONE_KEY, new Response('1'));
+  // older copies of this language's model, and the first version's single cache, are no longer needed
   for (const name of await caches.keys())
-    if (name.startsWith(MODEL_CACHE + '-') && name !== MODEL_CACHE + '-' + list.version) caches.delete(name);
-  return out;
+    if ((name.startsWith(CACHE_PREFIX + lang.code + '-') && name !== lang.cache) || name.startsWith('nowcaption-models-'))
+      caches.delete(name);
 }
 
 // ---- the engine -----------------------------------------------------------------------------------
-async function load(download) {
-  const list = await modelList();
-  if (!download && !(await cachedAll(list))) {
-    post({type: 'status', state: 'need-download', bytes: list.files.reduce((n, f) => n + f.size, 0)});
+async function load(code, download) {
+  const lang = await language(code);
+  if (!download && !(await downloaded(lang))) {
+    post({type: 'status', state: 'need-download', lang: lang.code, bytes: lang.bytes});
     return null;
   }
-  post({type: 'status', state: 'loading'});
+  post({type: 'status', state: 'loading', lang: lang.code});
   const t0 = performance.now();
-  const files = await readFiles(list, download);
   await runtime;
   const FS = self.Module.FS;
-  for (const f of files) {
-    const dir = f.fs.slice(0, f.fs.lastIndexOf('/'));
-    FS.mkdirTree(dir);
-    FS.writeFile(f.fs, f.data);
-    f.data = null;
+  try {
+    await readFiles(lang, download, (f, bytes) => {
+      FS.mkdirTree(f.fs.slice(0, f.fs.lastIndexOf('/')));
+      FS.writeFile(f.fs, bytes);
+    });
+  } catch (e) {
+    for (const f of lang.files) try { FS.unlink(f.fs); } catch (x) { /* not written */ }
+    if (!(e instanceof NotDownloaded)) throw e;
+    post({type: 'status', state: 'need-download', lang: lang.code, bytes: lang.bytes});  // a file has gone from the cache
+    return null;
   }
-  const m = list.model;
+  const m = lang.model, hw = lang.hotwords;
+  const beam = lang.beam > 1;
   const rec = createOnlineRecognizer(self.Module, {
     featConfig: {sampleRate: 16000, featureDim: 80},
     modelConfig: {
@@ -125,34 +166,45 @@ async function load(download) {
       provider: 'cpu',
       debug: 0,
       modelType: '',
-      modelingUnit: '',
+      // a beam search can favour the words in the pack's list: one token per Chinese character
+      modelingUnit: beam && hw ? 'cjkchar' : '',
       bpeVocab: '',
     },
-    decodingMethod: 'greedy_search',
-    maxActivePaths: 4,
+    // greedy, or beam search keeping lang.beam guesses (Chinese: 2) as the app does
+    decodingMethod: beam ? 'modified_beam_search' : 'greedy_search',
+    maxActivePaths: beam ? lang.beam : 4,
     enableEndpoint: 0,
     rule1MinTrailingSilence: 2.4,
     rule2MinTrailingSilence: 1.2,
     rule3MinUtteranceLength: 20,
-    hotwordsFile: '',
-    hotwordsScore: 1.5,
+    hotwordsFile: beam && hw ? hw.file : '',
+    hotwordsScore: beam && hw ? hw.score : 1.5,
     ctcFstDecoderConfig: {graph: '', maxActive: 3000},
     ruleFsts: '',
     ruleFars: '',
   });
+  if (!rec.handle) throw new Error('the speech model could not be loaded');
   let punct = null;
-  if (list.punct) {
+  if (lang.punct) {
     try {
-      punct = createOnlinePunctuation(self.Module, {cnnBilstm: list.punct.model, bpeVocab: list.punct.vocab});
+      punct = createOnlinePunctuation(self.Module, {cnnBilstm: lang.punct.model, bpeVocab: lang.punct.vocab});
     } catch (e) {
       console.warn('punctuation unavailable', e);
     }
   }
   // the engine has its own copies now: the files' memory can go
-  for (const f of files) try { FS.unlink(f.fs); } catch (e) { /* already gone */ }
+  for (const f of lang.files) try { FS.unlink(f.fs); } catch (e) { /* already gone */ }
 
   const engine = {
-    createStream: () => rec.createStream(),
+    createStream: () => {
+      const s = rec.createStream();
+      // sherpa-onnx 2.0.2 and later drop a mark a result starts with ("." or "，") unless the stream keeps
+      // it; this engine (2.0.1) keeps it in the tokens, which are what is read, and ignores the option. A
+      // pack's model often writes a sentence's full stop only once the next one begins, and the Captioner
+      // moves it back to the line it ends (LATE_MARKS). As the app does.
+      s.setOption('keep_leading_punct', '1');
+      return s;
+    },
     acceptWaveform: (s, x) => s.acceptWaveform(16000, x),
     decodeReady: (s) => { let ran = false; while (rec.isReady(s)) { rec.decode(s); ran = true; } return ran; },
     result: (s) => rec.getResult(s),
@@ -160,10 +212,11 @@ async function load(download) {
     freeStream: (s) => s.free(),
   };
   captioner = new Captioner(engine, punct,
-    (p) => post({type: 'caption', settled: p.settled, live: p.live, growing: p.growing}),
-    (line) => post({type: 'line', time: line.time, text: line.text}));
+    (p) => post({type: 'caption', settled: p.settled, live: p.live, growing: p.growing, gaps: p.gaps}),
+    (line) => post({type: 'line', time: line.time, text: line.text}),
+    {cased: lang.cased, rewrites: beam});
   captioner.setFixes(fixes);
-  post({type: 'status', state: 'ready', loadMs: Math.round(performance.now() - t0), punctuation: !!punct});
+  post({type: 'status', state: 'ready', lang: lang.code, loadMs: Math.round(performance.now() - t0), punctuation: !!punct});
   return engine;
 }
 
@@ -240,11 +293,16 @@ self.onmessage = async (e) => {
   const msg = e.data;
   try {
     if (msg.type === 'init') {
-      if (!ready || msg.download) ready = load(!!msg.download);
+      if (msg.lang) langCode = msg.lang;
+      if (!ready || msg.download) ready = load(langCode, !!msg.download);
       const engine = await ready;
       if (!engine) ready = null;
     } else if (msg.type === 'audio-port') {
       e.ports[0].onmessage = onAudio;
+    } else if (msg.type === 'audio') {
+      onAudio(e);
+    } else if (msg.type === 'sync') {
+      post({type: 'sync', id: msg.id});
     } else if (msg.type === 'fixes') {
       fixes = msg.list || [];
       if (captioner) captioner.setFixes(fixes);
@@ -255,6 +313,6 @@ self.onmessage = async (e) => {
     }
   } catch (err) {
     ready = null;
-    post({type: 'status', state: 'error', message: String(err && err.message || err)});
+    post({type: 'status', state: 'error', lang: langCode, message: String(err && err.message || err)});
   }
 };

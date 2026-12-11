@@ -192,6 +192,27 @@ button.big { font-size: 19px; padding: 14px 34px; border-radius: 12px; margin-to
   color: var(--cap-fg); opacity: .55; font-size: clamp(18px, 3cqw, 34px); text-align: center;
 }
 
+/* ---- the language tiles (first visit, or "Change") ---- */
+.lang-step { justify-content: flex-start; padding-top: clamp(24px, 6vh, 64px); }
+.lang-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px;
+  width: min(1000px, 100%); margin-top: 6px;
+}
+.lang-tile {
+  display: grid; gap: 3px; justify-items: start; text-align: left;
+  padding: 14px 16px; border-radius: 12px; min-height: 92px;
+  background: var(--ui-raised); border: 2px solid var(--ui-line); color: var(--ui-text);
+}
+.lang-tile:hover { border-color: #3a4554; }
+.lang-tile[aria-current="true"] { border-color: var(--ui-accent); background: #102033; }
+.lang-tile .native { font-size: 21px; font-weight: 700; line-height: 1.2; }
+.lang-tile .english { color: var(--ui-dim); font-size: 14px; }
+.lang-tile .english:empty { display: none; }
+.lang-tile .note { color: var(--ui-dim); font-size: 12px; margin-top: 2px; }
+.lang-chip { margin: -4px 0 4px; color: var(--ui-dim); }
+.lang-chip b { color: var(--ui-text); }
+button.link { background: none; border: 0; color: var(--ui-accent); padding: 0 0 0 6px; font: inherit; text-decoration: underline; cursor: pointer; }
+
 /* ---- side panels ---- */
 .panel {
   width: min(380px, 92vw);
@@ -300,6 +321,9 @@ body.pip .waiting { font-size: 18px; }
   .tools .primary { min-width: 0; padding: 10px 14px; margin-left: 6px; }
   body.running .bar { flex-wrap: wrap; }
   .sources { grid-template-columns: 1fr; width: 100%; max-width: 420px; }
+  .lang-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lang-tile { min-height: 80px; padding: 12px; }
+  .lang-tile .native { font-size: 19px; }
   .source { padding: 14px; }
   .welcome { justify-content: flex-start; padding-top: 28px; }
   .welcome .sub { font-size: 16px; }
@@ -318,3 +342,9 @@ body.pip .waiting { font-size: 18px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ---- languages (Display settings): the choice fits the panel; the ones kept here can be removed ---- */
+/* a fieldset and a grid item are as wide as their widest content otherwise (the longest option) */
+.panel fieldset, .panel .mic-choice, .lang-list { min-inline-size: 0; }
+.panel .mic-choice select { min-width: 0; flex: 1; }
+.lang-list li button { font-size: 15px; }

@@ -1,14 +1,24 @@
 // NowCaption Web: the desktop app's Captioner (src/nowcaption/engine/captioner.py, 1.2.7), ported to
-// JavaScript for English with greedy search. It runs in the engine worker: audio in (16 kHz float),
-// caption passage and finished lines out. What it keeps from the app:
+// JavaScript. It runs in the engine worker: audio in (16 kHz float), caption passage and finished lines
+// out. What it keeps from the app:
 //   - a new stream is warmed up with 0.96 s of silence (the model shows the first words late without it);
 //   - digital silence (exact zeros: a tab with nothing playing) is decoded for 1 s, then the last
-//     words are flushed once with 0.8 s of zeros and a new stream starts (1.2.7's silence fix);
+//     words are flushed once with 0.8 s of zeros and the stream starts again (1.2.7's silence fix);
 //   - 0.8 s without new words, or 160 characters, ends a caption line;
-//   - the newest 2 finished lines and the words being spoken are punctuated together as one passage,
-//     older lines keep the punctuation they were shown with, so text on screen never jumps;
+//   - English: the newest 2 finished lines and the words being spoken are punctuated together as one
+//     passage, older lines keep the punctuation they were shown with, so text on screen never jumps;
+//   - a language pack's model writes its own capitals and punctuation (cased): its words are shown as
+//     written, with two habits put right (LATE_MARKS, OPENERS). Chinese is handled as one word per
+//     character (words.js) and shown without spaces;
+//   - a beam search (Chinese) can change words it has already given: its text is held steady (steady.js);
 //   - a word the model repeats on one 80 ms frame is dropped (tokens.py).
+// Needs words.js and steady.js loaded first (importScripts in the worker; require in Node).
 'use strict';
+
+if (typeof module !== 'undefined' && typeof SteadyText === 'undefined') {  // Node (tests)
+  Object.assign(globalThis, require('./words.js'));
+  Object.assign(globalThis, require('./steady.js'));
+}
 
 const RATE = 16000;
 const SILENCE_FLUSH_S = 1.0;
@@ -19,6 +29,20 @@ const DISPLAY_LINES = 60;
 const LIVE_LINES = 2;
 const SAME_FRAME_S = 0.005;
 const STREAM_RESET_CHARS = 20000;
+// A beam search's stream starts again at the first natural break after this many characters, and after
+// every pause in digital silence: sherpa-onnx's beam search compares whole token histories at every step,
+// so its CPU grew with the stream, and guesses that differ only in words long finished fill its paths.
+const BEAM_RESET_CHARS = 1000;
+// A model that writes its own punctuation often ends a sentence only once it hears the next one begin:
+// after a pause, the full stop or question mark came first in the next line in 30 of 39 German and 15 of
+// 39 Spanish test sentences. It goes back to the end of the line it belongs to.
+const LATE_MARKS = new RegExp('^\\s*([.?!,;:…»)' + CJK_CLOSE + ']+)(?=\\s|$)', 'u');
+// The end of a phrase in Chinese, where a line too long goes on in the next (see lineCut).
+const PHRASE_END = new RegExp('[.,?!;:…' + CJK_CLOSE + '] ', 'gu');
+// Opening question and exclamation marks that the model wrote straight after the word or mark before
+// them (Spanish ",¿cierto?"): a space goes in front of them. It only adds a space in front of a mark
+// already there, so text read earlier stays the start of the text read later.
+const OPENERS = /(?<=[^\s¿¡(«"“])([¿¡])/gu;
 
 // The recognizer's text from its tokens, without a word that copies the word before it and starts
 // on the frame where that word ended (tokens.py). The last word is held back while it may still grow
@@ -52,10 +76,11 @@ function joinTokens(tokens, times) {
 // write is shown instead ("in video" -> "Nvidia"). Without heard, write only sets the spelling
 // ("NVIDIA") wherever the model hears it right. Applied to the raw words (heard) and, after
 // punctuation, to the punctuated words (spelled), keeping their marks: "nvidia's." -> "Nvidia's.".
-const EDGE_MARKS = '.,?!;:"\'()[]¿¡…“”‘’«»-';
+// Words are of any script ("año", "кот"), and Chinese a character at a time (units, words.js).
+const EDGE_MARKS = '.,?!;:"\'()[]¿¡…“”‘’«»-' + CJK_OPEN + CJK_CLOSE;
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const wordsOf = (s) => String(s || '').trim().split(/\s+/).filter(Boolean);
-const phrase = (text) => new RegExp("(?<![\\w'])" + wordsOf(text).map(escapeRe).join('\\s+') + "(?![\\w'])", 'g');
+const phrase = (text) => new RegExp("(?<![\\p{L}\\p{N}_'])" + units(text).map(escapeRe).join('\\s+') + "(?![\\p{L}\\p{N}_'])", 'gu');
 
 class WordFixes {
   constructor(fixes = []) {
@@ -65,9 +90,9 @@ class WordFixes {
       const write = wordsOf(w).join(' '), heard = wordsOf(h).join(' ').toLowerCase();
       if (!write) continue;
       this.fixes.push([heard, write]);
-      const words = wordsOf(write);
+      const words = units(write);
       spell.set(words.map(x => x.toLowerCase()).join(' '), words);
-      if (heard && heard !== write.toLowerCase()) swaps.push([heard, write.toLowerCase()]);
+      if (heard && heard !== write.toLowerCase()) swaps.push([units(heard).join(' '), units(write.toLowerCase()).join(' ')]);
     }
     swaps.sort((a, b) => b[0].length - a[0].length);  // "and video card" before "and video"
     this.swaps = swaps.map(([heard, write]) => [phrase(heard), phrase(write), write]);
@@ -124,6 +149,12 @@ class WordFixes {
   }
 }
 
+// Words as people read them (Chinese without spaces between characters).
+function show(words) {
+  const text = words.join(' ');
+  return hasCjk(text) ? joined(words) : text;
+}
+
 // Sentence case for all-lower or all-upper text; mixed case is kept.
 function tidy(text) {
   text = text.trim();
@@ -132,24 +163,36 @@ function tidy(text) {
   return text[0].toUpperCase() + text.slice(1);
 }
 
-// Where a running line longer than MAX_LINE ends: after its last word that fits.
+// Where a running line longer than MAX_LINE ends (0: not yet, it is one word still growing): after its
+// last word that fits. Chinese has a space after every character, so it ends after the last comma or
+// full stop in the second half instead, if there is one: the words go on unbroken in the next line,
+// but a line is a row of its own in the transcript.
 function lineCut(text) {
   const space = text.lastIndexOf(' ', MAX_LINE - 1);
-  if (space >= 0) return space + 1;
-  const first = text.indexOf(' ');
-  return first >= 0 ? first + 1 : 0;
+  let cut = space >= 0 ? space + 1 : text.indexOf(' ') + 1;
+  if (cut && hasCjk(text)) {
+    const head = text.slice(0, MAX_LINE + 1);
+    PHRASE_END.lastIndex = MAX_LINE >> 1;
+    for (let m; (m = PHRASE_END.exec(head));) cut = m.index + m[0].length;
+  }
+  return cut;
 }
 
 class Captioner {
   // engine: {createStream(), acceptWaveform(stream, samples), decodeReady(stream) -> bool (ran),
-  //          result(stream) -> {tokens, timestamps, text}, freeStream(stream)}
+  //          result(stream) -> {tokens, timestamps, text}, reset(stream), freeStream(stream)}
   // punct: null or {addPunct(text) -> text}
   // onUpdate(passage), onLine({time, text}) for each line that leaves the live passage (final).
-  constructor(engine, punct, onUpdate, onLine) {
+  // options: {cased: the model writes its own capitals and punctuation (a language pack's), so its words
+  //           are shown as written; rewrites: it decodes with beam search, which can change words it has
+  //           already given, so its text is held steady (SteadyText)}
+  constructor(engine, punct, onUpdate, onLine, options = {}) {
     this.engine = engine;
     this.punct = punct;
     this.onUpdate = onUpdate;
     this.onLine = onLine;
+    this.cased = !!options.cased;
+    this.steady = options.rewrites ? new SteadyText() : null;
     this.fixes = new WordFixes();
     this.clear(true);
   }
@@ -174,7 +217,8 @@ class Captioner {
     this.recent = [];      // finished lines not yet settled, plus the newest settled one: {time, raw}
     this.first = 0;        // line number of recent[0]
     this.settled = 0;      // lines whose punctuation is frozen
-    this.shown = [];       // settled lines' text as shown (the last DISPLAY_LINES)
+    this.shown = [];       // settled lines' text as shown (the last DISPLAY_LINES), Chinese spaced
+    this.shownOut = [];    // the same lines as people read them (Chinese without spaces)
     this.live = [];        // words of the live passage as last shown
     this.liveKey = null;
     this.liveInput = null; // {ctx, words} the live passage was punctuated from
@@ -185,13 +229,18 @@ class Captioner {
     this.quiet = 0;
     this.silentFor = 0;
     this.flushed = true;
+    this.fed = 0;          // seconds of audio the stream has been given: SteadyText's clock
+    if (this.steady) this.steady.reset();
     if (!quiet) this.update();
   }
 
   get count() { return this.first + this.recent.length; }
 
+  // The model's words punctuated and cased, then spelled the word list's way. A cased model's words are
+  // kept as it wrote them.
   format(text) {
     text = text.trim();
+    if (this.cased) return this.spell(text);
     if (this.punct && text && (text === text.toLowerCase() || text === text.toUpperCase())) {
       try {
         return this.spell(this.punct.addPunct(text.toLowerCase()).replace(/[,;]+$/, ''));
@@ -215,11 +264,15 @@ class Captioner {
     this.decode(samples);
   }
 
+  // After the flush in digital silence the stream starts again, warmed up at once, so the next words are
+  // captioned exactly as if it had just started: a new stream, or for a beam search the same one reset
+  // (on Chinese reset() measured as well or better; for the others a new stream: reset() keeps the
+  // feature extractor and made English worse).
   flush() {
     if (this.flushed) return;
     this.flushed = true;
     this.decode(new Float32Array(Math.round(0.8 * RATE)), true);
-    if (this.silentFor >= SILENCE_FLUSH_S && this.result && !this.partial.trim()) this.restart(true);
+    if (this.silentFor >= SILENCE_FLUSH_S && this.result && !this.partial.trim()) this.restart(!this.steady);
   }
 
   decode(samples, force = false) {
@@ -229,16 +282,30 @@ class Captioner {
       const warm = new Float32Array(Math.round(WARMUP_S * RATE) + samples.length);
       warm.set(samples, warm.length - samples.length);
       this.engine.acceptWaveform(s, warm);
+      this.fed += WARMUP_S;
     } else {
       this.engine.acceptWaveform(s, samples);
     }
+    this.fed += samples.length / RATE;
     const ran = this.engine.decodeReady(s);
-    if (ran || this.result === null) {
+    if (ran || this.result === null) {  // only a decode changes it: one 40 ms block in four
       const r = this.engine.result(s);
-      this.result = joinTokens(r.tokens || [], r.timestamps || []) || (r.text || '').trim();
+      let text = joinTokens(r.tokens || [], r.timestamps || []) || (r.text || '').trim();
+      // spaced: Chinese gets a space after each character, so its words are split like any other
+      // language's; people read it without them (passage, onLine)
+      if (this.cased) text = spaced(text.replace(OPENERS, ' $1'));
+      if (this.steady) text = this.steady.update(text, this.fed);  // only the newest words may change
+      this.result = text;
     }
     const text = this.result;
     let fresh = text.slice(this.done), committed = false;
+    const late = this.cased ? LATE_MARKS.exec(fresh) : null;
+    if (late) {  // the end of the newest finished line's sentence (a stray mark, if there is none)
+      if (this.count > this.settled) this.endLine(late[1]);
+      this.done += late[0].length;
+      fresh = text.slice(this.done);
+      if (this.steady) this.steady.hold(this.done);
+    }
     this.quiet = fresh !== this.partial ? 0 : this.quiet + samples.length / RATE;
     if (fresh.trim() && (force || this.quiet >= PAUSE_S || fresh.length > MAX_LINE)) {
       let cut = fresh.length;
@@ -249,7 +316,9 @@ class Captioner {
         this.done += cut;
         fresh = fresh.slice(cut);
         committed = true;
-        if (text.length > STREAM_RESET_CHARS && !fresh.trim()) this.restart(false);
+        if (this.steady) this.steady.hold(this.done);  // a finished line never changes
+        const limit = this.steady ? BEAM_RESET_CHARS : STREAM_RESET_CHARS;
+        if (text.length > limit && !fresh.trim()) this.restart(false);  // bound the stream's text at a natural break
       }
     }
     if (committed || fresh !== this.partial) {
@@ -260,22 +329,34 @@ class Captioner {
     }
   }
 
+  // The stream starts again at a natural break (nothing is still being spoken): a new one, or the same
+  // one reset. A new stream, and a beam search's, is warmed up at once, in the pause, as a new stream is;
+  // greedy search's 20,000-character reset is not (as in the app).
   restart(newStream) {
     if (newStream) {
       this.engine.freeStream(this.stream);
       this.stream = this.engine.createStream();
-      this.engine.acceptWaveform(this.stream, new Float32Array(Math.round(WARMUP_S * RATE)));
-      this.engine.decodeReady(this.stream);
     } else {
       this.engine.reset(this.stream);
     }
     this.done = 0;
     this.result = null;
+    if (this.steady) this.steady.reset();
+    if (newStream || this.steady) {
+      this.engine.acceptWaveform(this.stream, new Float32Array(Math.round(WARMUP_S * RATE)));
+      this.fed = WARMUP_S;
+      this.engine.decodeReady(this.stream);
+    }
   }
 
   addLine(raw) {
     this.recent.push({time: this.partialSince || Date.now(), raw: this.fixes.size ? this.fixes.heard(raw) : raw});
     if (this.count - this.settled > DISPLAY_LINES + LIVE_LINES) this.settle();
+  }
+
+  // Add marks (a full stop, say) to the end of the newest finished line, still live.
+  endLine(marks) {
+    this.recent[this.count - 1 - this.first].raw += marks;
   }
 
   // Freeze the punctuation of all but the newest `live` lines.
@@ -292,12 +373,16 @@ class Captioner {
         text = this.format(line.raw);
       }
       this.shown.push(text);
+      this.shownOut.push(unspaced(text));
       this.settled++;
       this.liveKey = null;
       this.liveInput = null;
-      if (this.onLine) this.onLine({time: line.time, text});
+      if (this.onLine) this.onLine({time: line.time, text: this.shownOut[this.shownOut.length - 1]});
     }
-    if (this.shown.length > DISPLAY_LINES) this.shown.splice(0, this.shown.length - DISPLAY_LINES);
+    if (this.shown.length > DISPLAY_LINES) {
+      this.shown.splice(0, this.shown.length - DISPLAY_LINES);
+      this.shownOut.splice(0, this.shownOut.length - DISPLAY_LINES);
+    }
     const keep = Math.max(this.first, this.settled - 1);
     this.recent.splice(0, keep - this.first);
     this.first = keep;
@@ -352,11 +437,21 @@ class Captioner {
     }
     // how many of the live words are the words still being spoken (shown lighter)
     const spoken = partial ? partial.split(/\s+/).length : 0;
-    return {
-      settled: this.shown.join(' '),
-      live: this.live.slice(0, Math.max(0, this.live.length - spoken)).join(' '),
-      growing: this.live.slice(Math.max(0, this.live.length - spoken)).join(' '),
-    };
+    const liveWords = this.live.slice(0, Math.max(0, this.live.length - spoken));
+    const spokenWords = this.live.slice(Math.max(0, this.live.length - spoken));
+    // the settled lines still in the passage: those of its last DISPLAY_LINES lines, live ones included
+    const oldest = this.count - DISPLAY_LINES;
+    let settled = '';
+    for (const t of this.shownOut.slice(Math.max(0, oldest - (this.settled - this.shownOut.length)))) {
+      if (t) settled = settled ? settled + gap(settled, t) + t : t;
+    }
+    // As people read them: Chinese without spaces. gaps: what goes between settled and the live words
+    // (or the words being spoken, if no line is live), and between the live words and the words being
+    // spoken: a space, nothing inside Chinese, '' where one side is empty.
+    const out = {settled, live: show(liveWords), growing: show(spokenWords)};
+    const next = out.live || out.growing;
+    out.gaps = [settled && next ? gap(settled, next) : '', out.live && out.growing ? gap(out.live, out.growing) : ''];
+    return out;
   }
 
   update(growing = false) {
@@ -375,4 +470,4 @@ class Captioner {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = {Captioner, WordFixes, joinTokens, tidy, lineCut};
+if (typeof module !== 'undefined') module.exports = {Captioner, WordFixes, joinTokens, tidy, lineCut, show};

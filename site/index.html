@@ -48,8 +48,15 @@
   <section id="captionBox" class="captions" aria-label="Captions">
     <div class="caption-text" id="captionText"><div class="caption-inner"><span id="capSettled" class="older"></span> <span id="capLive"></span> <span id="capGrowing"></span></div></div>
 
+    <div class="welcome lang-step" id="langStep" hidden>
+      <h1>Which language will people speak?</h1>
+      <p class="sub">Captions are made on this device. Each language downloads once, then works offline.</p>
+      <div class="lang-grid" id="langGrid" role="list"></div>
+    </div>
+
     <div class="welcome" id="welcome">
       <h1>Live captions</h1>
+      <p class="lang-chip">Language: <b id="langChipName">English</b> <button type="button" class="link" id="langChange">Change</button></p>
       <p class="sub">Choose what to caption, then press Start.</p>
       <div class="sources" role="radiogroup" aria-label="Caption">
         <button type="button" class="source" role="radio" id="srcMic" aria-checked="true">
@@ -152,6 +159,13 @@
     <fieldset class="field">
       <legend>While captioning</legend>
       <label class="check"><input type="checkbox" id="awakeInput"> Keep the screen awake</label>
+    </fieldset>
+    <fieldset class="field">
+      <legend>Language</legend>
+      <label class="mic-choice">Spoken <select id="langSelect2"></select></label>
+      <p class="hint">Kept on this device (remove one to free the space; it downloads again when chosen):</p>
+      <ul class="word-list lang-list" id="langList"></ul>
+      <p class="empty" id="langsEmpty">None yet.</p>
     </fieldset>
   </aside>
 </main>
