@@ -1,0 +1,136 @@
+// NowCaption Web: Start and Stop, the sound level, messages, keeping the screen awake.
+// One of the page's scripts (index.html loads them in order; they share one global scope).
+'use strict';
+
+// ---- start and stop -------------------------------------------------------------------------------
+let running = false, starting = false;
+let sound = null, audioCtx = null, captureNode = null, sourceName = '';
+
+function listeningText() { return 'Listening to ' + sourceName; }
+
+async function start() {
+  if (running || starting) return;
+  starting = true;
+  setStartButtons('Starting…', true);
+  els.message.hidden = true;
+  try {
+    // ask for the sound first: sharing a screen must follow the click at once
+    sound = await openSound();
+    if (trace) trace.soundAt = performance.now();
+    const track = sound.getAudioTracks()[0];
+    sourceName = settings.source === 'mic' ? (track.label || 'the microphone') : (track.label ? '“' + track.label + '”' : 'the shared sound');
+    track.addEventListener('ended', () => stop('The shared sound has ended.'));
+    if (settings.source === 'mic') listMics();
+    if (engineState !== 'ready') setStatus('Loading the ' + langName() + ' speech model…');
+    await engineReady();
+    await openAudio(sound);
+    running = true;
+    els.body.classList.add('running');
+    els.welcome.hidden = true;
+    els.langStep.hidden = true;
+    els.waiting.hidden = !!(caption.settled || caption.live || caption.growing);
+    els.state.hidden = false;
+    els.stateText.textContent = listeningText();
+    setStatus(listeningText());
+    keepAwake(settings.awake);
+  } catch (e) {
+    closeAudio();
+    showMessage(e instanceof UserError ? e.message : 'Could not start: ' + (e.message || e), e instanceof UserError);
+  } finally {
+    starting = false;
+    setStartButtons();
+  }
+}
+
+function setStartButtons(text, disabled = false) {
+  for (const b of [els.startBtn, els.bigStartBtn]) {
+    b.textContent = text || (running ? 'Stop' : 'Start captions');
+    b.disabled = disabled;
+  }
+  els.startBtn.classList.toggle('stop', running && !text);
+}
+
+async function openAudio(stream) {
+  let source;
+  try {
+    if (query.get('rate') === 'native') throw new Error('test: the worker resamples');
+    // the browser resamples to 16 kHz itself where it can (Chrome, Edge)
+    audioCtx = new AudioContext({sampleRate: 16000, latencyHint: 'playback'});
+    source = audioCtx.createMediaStreamSource(stream);
+  } catch (e) {
+    if (audioCtx) audioCtx.close();
+    audioCtx = new AudioContext({latencyHint: 'playback'});  // the worker resamples instead (Firefox)
+    source = audioCtx.createMediaStreamSource(stream);
+  }
+  await audioCtx.audioWorklet.addModule('capture-worklet.js');
+  captureNode = new AudioWorkletNode(audioCtx, 'nowcaption-capture', {numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1]});
+  const channel = new MessageChannel();
+  worker.postMessage({type: 'audio-port'}, [channel.port2]);
+  captureNode.port.postMessage({port: channel.port1}, [channel.port1]);
+  captureNode.port.onmessage = (e) => { if (e.data.level !== undefined) meter(e.data.level); };
+  const mute = audioCtx.createGain();
+  mute.gain.value = 0;  // the node must reach the output to keep running; nothing is heard
+  source.connect(captureNode);
+  captureNode.connect(mute);
+  mute.connect(audioCtx.destination);
+  if (audioCtx.state === 'suspended') await audioCtx.resume();
+}
+
+function closeAudio() {
+  if (captureNode) { captureNode.port.onmessage = null; captureNode.disconnect(); captureNode = null; }
+  if (audioCtx) { audioCtx.close(); audioCtx = null; }
+  if (sound) { sound.getTracks().forEach(t => t.stop()); sound = null; }
+  meter(0);
+}
+
+function stop(reason) {
+  if (!running) return;
+  running = false;
+  closeAudio();
+  worker.postMessage({type: 'finish'});  // the words being spoken become a finished line
+  els.body.classList.remove('running');
+  els.state.hidden = true;
+  els.waiting.hidden = true;
+  els.cpuText.textContent = '';
+  setStartButtons();
+  setStatus(reason || 'Stopped. Press Start to carry on.');
+  keepAwake(false);
+  if (!caption.settled && !caption.live && !caption.growing) els.welcome.hidden = false;
+}
+
+els.startBtn.addEventListener('click', () => (running ? stop() : start()));
+els.bigStartBtn.addEventListener('click', () => start());
+
+function meter(level) {
+  const pct = Math.min(100, Math.max(0, (20 * Math.log10(level + 1e-9) + 60) / 60 * 100));
+  els.meterFill.style.width = pct.toFixed(0) + '%';
+}
+
+function setStatus(text) { els.statusText.textContent = text; }
+
+function showMessage(text, plain) {
+  els.langStep.hidden = true;
+  els.welcome.hidden = false;
+  els.message.hidden = false;
+  els.message.classList.toggle('plain', !!plain);
+  els.message.textContent = text;
+  els.progress.hidden = true;
+  setStatus(plain ? 'Not started' : 'Something went wrong');
+}
+
+// ---- keep the screen awake while captioning --------------------------------------------------------
+let wakeLock = null;
+async function keepAwake(on) {
+  try {
+    if (on && !wakeLock && navigator.wakeLock) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } else if (!on && wakeLock) {
+      await wakeLock.release();
+      wakeLock = null;
+    }
+  } catch (e) { /* not allowed here: fine */ }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && running && settings.awake) keepAwake(true);
+});
