@@ -19,7 +19,7 @@ async function listMics() {
   const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
   const sel = els.micSelect;
   sel.textContent = '';
-  sel.append(new Option('Default microphone', ''));
+  sel.append(new Option(t('Default microphone'), ''));
   for (const d of devices) {
     if (d.deviceId === 'default' || d.deviceId === 'communications' || !d.label) continue;
     sel.append(new Option(d.label, d.deviceId));
@@ -31,14 +31,14 @@ if (navigator.mediaDevices) navigator.mediaDevices.addEventListener('devicechang
 class UserError extends Error {}
 
 async function openSound() {
-  if (!navigator.mediaDevices) throw new UserError('This browser cannot capture sound here. Open the page over https or from this computer.');
+  if (!navigator.mediaDevices) throw new UserError(t('This browser cannot capture sound here. Open the page over https or from this computer.'));
   if (settings.source === 'mic') {
     const audio = {echoCancellation: false, noiseSuppression: false, autoGainControl: true, channelCount: 1};
     if (settings.micId) audio.deviceId = {exact: settings.micId};
     try {
       return await navigator.mediaDevices.getUserMedia({audio});
     } catch (e) {
-      if (e.name === 'NotAllowedError') throw new UserError('The browser was not allowed to use the microphone. Allow it (the icon in the address bar), then press Start again.');
+      if (e.name === 'NotAllowedError') throw new UserError(t('The browser was not allowed to use the microphone. Allow it (the icon in the address bar), then press Start again.'));
       if (e.name === 'OverconstrainedError' || e.name === 'NotFoundError') {
         settings.micId = '';
         return navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: true}});
@@ -46,7 +46,7 @@ async function openSound() {
       throw e;
     }
   }
-  if (!navigator.mediaDevices.getDisplayMedia) throw new UserError('This browser cannot share computer sound. Use Chrome or Edge, or choose People in the room.');
+  if (!navigator.mediaDevices.getDisplayMedia) throw new UserError(t('This browser cannot share computer sound. Use Chrome or Edge, or choose People in the room.'));
   let stream;
   try {
     stream = await navigator.mediaDevices.getDisplayMedia({
@@ -56,13 +56,13 @@ async function openSound() {
       windowAudio: 'system', monitorTypeSurfaces: 'include',
     });
   } catch (e) {
-    if (e.name === 'NotAllowedError') throw new UserError('Sharing was cancelled.');
+    if (e.name === 'NotAllowedError') throw new UserError(t('Sharing was cancelled.'));
     throw e;
   }
   if (!stream.getAudioTracks().length) {
     stream.getTracks().forEach(t => t.stop());
-    throw new UserError('No sound was shared. Choose a tab and switch on “Also share tab audio”, or on Windows choose ' +
-      'the entire screen and switch on “Also share system audio”.');
+    // the browser's switch is “Share with system audio” (Chrome 159, Edge 157) or “Also share system audio” (older)
+    throw new UserError(t('No sound was shared. Press Start again: on Windows choose “Entire screen” and switch on its system audio; or choose a tab and switch on its tab audio.'));
   }
   stream.getVideoTracks().forEach(t => t.stop());  // only the sound is needed
   return stream;

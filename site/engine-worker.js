@@ -41,11 +41,16 @@ let langCode = 'en';
 const post = (msg, transfer) => self.postMessage(msg, transfer || []);
 
 // ---- WebAssembly runtime -------------------------------------------------------------------------
-let runtimeReady;
-const runtime = new Promise(resolve => { runtimeReady = resolve; });
+let runtimeReady, runtimeFailed;
+const runtime = new Promise((resolve, reject) => { runtimeReady = resolve; runtimeFailed = reject; });
+runtime.catch(() => {});  // reported when a language loads
 self.Module = {
   locateFile: (path) => ENGINE_DIR + path,
   onRuntimeInitialized: () => runtimeReady(),
+  // The engine needs WebAssembly SIMD (Chrome/Edge 91, Firefox 89, Safari 16.4 and later). Where it cannot
+  // start, say so: without this the page waited on "Loading the speech model" for ever.
+  onAbort: (what) => runtimeFailed(new Error('this browser cannot run the speech engine (' + what + '). ' +
+    'Please use a recent Chrome, Edge or Firefox, or Safari 16.4 or later')),
   print: () => {},
   printErr: (text) => console.warn('[engine]', text),
 };
@@ -305,6 +310,9 @@ self.onmessage = async (e) => {
       if (!engine && ready === mine) ready = null;
     } else if (msg.type === 'audio-port') {
       e.ports[0].onmessage = onAudio;
+      // a new start: the first CPU figure covers its first 5 s, not just its first block (which, with the
+      // engine's first run, read as 600% of one core)
+      busyMs = 0; audioS = 0; statsAt = performance.now();
     } else if (msg.type === 'audio') {
       onAudio(e);
     } else if (msg.type === 'sync') {
@@ -315,7 +323,12 @@ self.onmessage = async (e) => {
     } else if (msg.type === 'clear') {
       if (captioner) captioner.clear();
     } else if (msg.type === 'finish') {
-      if (captioner) captioner.finish();
+      if (captioner) {
+        captioner.finish();
+        // Stop, not quitting as in the app: the stream still holds the words finish() made a line, and
+        // the next sound (a block still on its way, or the next Start) showed them again. Start afresh.
+        captioner.restart(!captioner.steady);
+      }
     }
   } catch (err) {
     ready = null;

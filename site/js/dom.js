@@ -25,5 +25,6 @@ const els = {
   linesInput: $('linesInput'), linesOut: $('linesOut'), themeChoices: $('themeChoices'), fontChoices: $('fontChoices'),
   boldInput: $('boldInput'), centreInput: $('centreInput'), upperInput: $('upperInput'), dimInput: $('dimInput'),
   awakeInput: $('awakeInput'),
+  uiLangSelect: $('uiLangSelect'),
   statusText: $('statusText'), cpuText: $('cpuText'), engineText: $('engineText'),
 };

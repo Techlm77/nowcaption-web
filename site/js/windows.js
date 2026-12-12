@@ -7,13 +7,13 @@ async function toggleFull() {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
     else await document.documentElement.requestFullscreen({navigationUI: 'hide'});
-  } catch (e) { setStatus('Full screen is not allowed here.'); }
+  } catch (e) { setStatus(t('Full screen is not allowed here.')); }
 }
 document.addEventListener('fullscreenchange', () => {
   const full = !!document.fullscreenElement;
   els.body.classList.toggle('full', full);
   els.fullBtn.setAttribute('aria-pressed', String(full));
-  els.fullBtn.querySelector('span').textContent = full ? 'Exit full screen' : 'Full screen';
+  els.fullBtn.querySelector('span').textContent = full ? t('Exit full screen') : t('Full screen');
   if (full) togglePanel(null, false);
 });
 els.fullBtn.addEventListener('click', toggleFull);
@@ -38,6 +38,8 @@ const mirrors = new Set();  // {win, settled, live, growing, text}
 
 function captionWindow(win, extraClass) {
   const doc = win.document;
+  doc.documentElement.lang = document.documentElement.lang;
+  const title = doc.title;  // set by the caller; emptying the head below takes the <title> away
   doc.head.textContent = '';
   const meta = doc.createElement('meta');
   meta.setAttribute('charset', 'utf-8');
@@ -45,6 +47,7 @@ function captionWindow(win, extraClass) {
   link.rel = 'stylesheet';
   link.href = new URL('app.css', location.href).href;
   doc.head.append(meta, link);
+  doc.title = title;
   applySettings(doc);
   doc.body.className = 'pip ' + (extraClass || '');
   doc.body.innerHTML = '<section class="captions"><div class="caption-text"><div class="caption-inner">' +
@@ -96,23 +99,23 @@ async function toggleFloat() {
   } else {
     win = window.open('', 'nowcaption-float', `popup,width=${width},height=${height}`);
     if (!win) {
-      setStatus('The browser blocked the caption window: allow pop-ups for this page, then press Float again.');
+      setStatus(t('The browser blocked the caption window: allow pop-ups for this page, then press Float again.'));
       return;
     }
     onTop = false;
   }
   pipWindow = win;
-  win.document.title = 'Captions';
+  win.document.title = t('Captions');
   captionWindow(win, 'float');
   els.floatBtn.setAttribute('aria-pressed', 'true');
-  setStatus(onTop ? 'The captions float above other windows.'
-                  : 'The captions are in their own window. This browser cannot keep it above others (Chrome and Edge can).');
+  setStatus(onTop ? t('The captions float above other windows.')
+                  : t('The captions are in their own window. This browser cannot keep it above others (Chrome and Edge can).'));
   onClosed(win, () => {
     if (pipWindow === win) pipWindow = null;
     els.floatBtn.setAttribute('aria-pressed', 'false');
   });
 }
-els.floatBtn.addEventListener('click', () => toggleFloat().catch(e => setStatus('Could not float the captions: ' + e.message)));
+els.floatBtn.addEventListener('click', () => toggleFloat().catch(e => setStatus(t('Could not float the captions: {error}', {error: e.message}))));
 
 // Second screen: a captions-only window for a projector or a TV; Chrome and Edge open it on the other screen.
 let screenWindow = null, screenHintTimer = null;
@@ -120,7 +123,8 @@ async function toggleSecondScreen() {
   if (screenWindow && !screenWindow.closed) { screenWindow.close(); return; }
   let features = 'popup,width=1280,height=720', placed = false;
   try {
-    if ('getScreenDetails' in window) {  // asks once to "manage windows"
+    // asks once to "manage windows": only when there is another screen (screen.isExtended needs no permission)
+    if ('getScreenDetails' in window && screen.isExtended !== false) {
       const details = await window.getScreenDetails();
       const other = details.screens.find(sc => sc !== details.currentScreen);
       if (other) {
@@ -131,15 +135,15 @@ async function toggleSecondScreen() {
   } catch (e) { /* not allowed: it opens here, to be dragged across */ }
   const win = window.open('', 'nowcaption-screen', features);
   if (!win) {
-    setStatus('The browser blocked the caption window: allow pop-ups for this page, then press Second screen again.');
+    setStatus(t('The browser blocked the caption window: allow pop-ups for this page, then press Second screen again.'));
     return;
   }
   screenWindow = win;
-  win.document.title = 'NowCaption Web: captions';
+  win.document.title = t('NowCaption Web: captions');
   const m = captionWindow(win, 'screen');
   const doc = win.document;
-  m.hint.textContent = (placed ? 'Double-click' : 'Drag this window to the projector, then double-click') +
-    ' for full screen · Esc to leave';
+  m.hint.textContent = placed ? t('Double-click for full screen · Esc to leave')
+    : t('Drag this window to the projector, then double-click for full screen · Esc to leave');
   const showHint = () => {
     if (doc.fullscreenElement) return;
     m.hint.classList.add('show');
@@ -159,4 +163,4 @@ async function toggleSecondScreen() {
     els.screenBtn.setAttribute('aria-pressed', 'false');
   });
 }
-els.screenBtn.addEventListener('click', () => toggleSecondScreen().catch(e => setStatus('Could not open the caption window: ' + e.message)));
+els.screenBtn.addEventListener('click', () => toggleSecondScreen().catch(e => setStatus(t('Could not open the caption window: {error}', {error: e.message}))));

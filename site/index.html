@@ -25,58 +25,58 @@
     <span class="meter" aria-hidden="true"><span id="meterFill"></span></span>
   </div>
 
-  <nav class="tools" aria-label="Caption tools">
-    <button type="button" class="tool" id="fullBtn" title="Full screen (U)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full screen</span></button>
-    <button type="button" class="tool" id="floatBtn" aria-pressed="false" title="Float the captions above other windows (F)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="11" y="11" width="8" height="6" rx="1" class="fill"/></svg><span>Float</span></button>
-    <button type="button" class="tool" id="screenBtn" aria-pressed="false" title="Captions on a second screen, such as a projector (S)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="11" height="8" rx="1.5"/><rect x="11" y="9" width="11" height="8" rx="1.5"/><path d="M14 20h5"/></svg><span>Second screen</span></button>
-    <button type="button" class="tool" id="transcriptBtn" aria-controls="transcriptPanel" aria-expanded="false" title="Transcript (T)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6zM9 10h6M9 14h6M9 18h4"/></svg><span>Transcript</span></button>
-    <button type="button" class="tool" id="wordsBtn" aria-controls="wordsPanel" aria-expanded="false" title="Word fixes (W)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h4L19 8l-4-4L4 15zM13 6l4 4"/></svg><span>Words</span></button>
-    <button type="button" class="tool" id="settingsBtn" aria-controls="settingsPanel" aria-expanded="false" title="Display settings (D)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Display</span></button>
-    <button type="button" class="tool" id="installBtn" hidden title="Install as an app">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Install</span></button>
+  <nav class="tools" aria-label="Caption tools" data-i18n-attr="aria-label">
+    <button type="button" class="tool" id="fullBtn" title="Full screen (U)" data-i18n-attr="title">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span data-i18n>Full screen</span></button>
+    <button type="button" class="tool" id="floatBtn" aria-pressed="false" title="Float the captions above other windows (F)" data-i18n-attr="title">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="11" y="11" width="8" height="6" rx="1" class="fill"/></svg><span data-i18n>Float</span></button>
+    <button type="button" class="tool" id="screenBtn" aria-pressed="false" title="Captions on a second screen, such as a projector (S)" data-i18n-attr="title">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="11" height="8" rx="1.5"/><rect x="11" y="9" width="11" height="8" rx="1.5"/><path d="M14 20h5"/></svg><span data-i18n>Second screen</span></button>
+    <button type="button" class="tool" id="transcriptBtn" aria-controls="transcriptPanel" aria-expanded="false" title="Transcript (T)" data-i18n-attr="title">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6zM9 10h6M9 14h6M9 18h4"/></svg><span data-i18n>Transcript</span></button>
+    <button type="button" class="tool" id="wordsBtn" aria-controls="wordsPanel" aria-expanded="false" title="Word fixes (W)" data-i18n-attr="title">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h4L19 8l-4-4L4 15zM13 6l4 4"/></svg><span data-i18n>Words</span></button>
+    <button type="button" class="tool" id="settingsBtn" aria-controls="settingsPanel" aria-expanded="false" title="Display settings (D)" data-i18n-attr="title">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span data-i18n>Display</span></button>
+    <button type="button" class="tool" id="installBtn" hidden title="Install as an app" data-i18n-attr="title">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span data-i18n>Install</span></button>
     <button type="button" id="startBtn" class="primary">Start captions</button>
   </nav>
 </header>
 
 <main id="stage">
-  <section id="captionBox" class="captions" aria-label="Captions">
+  <section id="captionBox" class="captions" aria-label="Captions" data-i18n-attr="aria-label">
     <div class="caption-text" id="captionText"><div class="caption-inner"><span id="capSettled" class="older"></span> <span id="capLive"></span> <span id="capGrowing"></span></div></div>
 
     <div class="welcome lang-step" id="langStep" hidden>
-      <h1 class="lang-title" aria-label="Choose a language"><span id="langTitle" lang="zh-Hans" aria-hidden="true">选择语言</span></h1>
-      <p class="sub">The language that will be spoken. Captions are made on this device; each language downloads once, then works offline.</p>
+      <h1 class="lang-title" aria-label="Choose a language" data-i18n-attr="aria-label"><span id="langTitle" lang="zh-Hans" aria-hidden="true">选择语言</span></h1>
+      <p class="sub" data-i18n>The language that will be spoken. Captions are made on this device; each language downloads once, then works offline.</p>
       <div class="lang-grid" id="langGrid" role="list"></div>
     </div>
 
     <div class="welcome" id="welcome">
-      <h1>Live captions</h1>
-      <p class="lang-chip">Language: <b id="langChipName">English</b> <button type="button" class="link" id="langChange">Change</button></p>
-      <p class="sub">Choose what to caption, then press Start.</p>
-      <div class="sources" role="radiogroup" aria-label="Caption">
+      <h1 data-i18n>Live captions</h1>
+      <p class="lang-chip"><span data-i18n>Language:</span> <b id="langChipName">English</b> <button type="button" class="link" id="langChange" data-i18n>Change</button></p>
+      <p class="sub" data-i18n>Choose what to caption, then press Start.</p>
+      <div class="sources" role="radiogroup" aria-label="Caption" data-i18n-attr="aria-label">
         <button type="button" class="source" role="radio" id="srcMic" aria-checked="true">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-          <span class="source-title">People in the room</span>
-          <span class="source-text">Uses a microphone. For meetings, talks and presentations.</span>
+          <span class="source-title" data-i18n>People in the room</span>
+          <span class="source-text" data-i18n>Uses a microphone. For meetings, talks and presentations.</span>
         </button>
         <button type="button" class="source" role="radio" id="srcShare" aria-checked="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
-          <span class="source-title">Sound on this computer</span>
-          <span class="source-text">A call, video or browser tab. Zoom, Teams, YouTube.</span>
+          <span class="source-title" data-i18n>Sound on this computer</span>
+          <span class="source-text" data-i18n>A call, video or browser tab. Zoom, Teams, YouTube.</span>
         </button>
       </div>
-      <label class="mic-choice" id="micChoice">Microphone
+      <label class="mic-choice" id="micChoice"><span data-i18n>Microphone</span>
         <select id="micSelect"></select>
       </label>
       <button type="button" id="bigStartBtn" class="primary big">Start captions</button>
       <p class="privacy">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-        Speech is recognised on this device. No audio is sent anywhere.
+        <span data-i18n>Speech is recognised on this device. No audio is sent anywhere.</span>
       </p>
       <p class="note" id="placeholderNote"></p>
       <div class="progress" id="progress" hidden>
@@ -86,19 +86,19 @@
       <p class="message" id="message" hidden></p>
     </div>
 
-    <p class="waiting" id="waiting" hidden>Listening… captions appear when someone speaks.</p>
+    <p class="waiting" id="waiting" hidden data-i18n>Listening… captions appear when someone speaks.</p>
   </section>
 
-  <aside id="transcriptPanel" class="panel" aria-label="Transcript" hidden>
+  <aside id="transcriptPanel" class="panel" aria-label="Transcript" data-i18n-attr="aria-label" hidden>
     <div class="panel-head">
-      <h2>Transcript</h2>
-      <button type="button" class="close" data-close="transcriptPanel" aria-label="Close transcript">×</button>
+      <h2 data-i18n>Transcript</h2>
+      <button type="button" class="close" data-close="transcriptPanel" aria-label="Close transcript" data-i18n-attr="aria-label">×</button>
     </div>
     <ol class="transcript" id="transcriptList"></ol>
-    <p class="empty" id="transcriptEmpty">Finished lines appear here with the time they were spoken.</p>
+    <p class="empty" id="transcriptEmpty" data-i18n>Finished lines appear here with the time they were spoken.</p>
     <div class="panel-actions">
-      <button type="button" id="copyBtn">Copy</button>
-      <button type="button" id="saveBtn">Save as text</button>
+      <button type="button" id="copyBtn" data-i18n>Copy</button>
+      <button type="button" id="saveBtn" data-i18n>Save as text</button>
       <div class="menu-wrap">
         <button type="button" id="subsBtn" class="menu-button" aria-haspopup="menu" aria-expanded="false" aria-controls="subsItems" data-i18n>Save as subtitles</button>
         <div class="menu" id="subsMenu" hidden>
@@ -109,24 +109,24 @@
           <p class="menu-note" id="subsNote"></p>
         </div>
       </div>
-      <button type="button" id="clearBtn" class="quiet">Clear</button>
+      <button type="button" id="clearBtn" class="quiet" data-i18n>Clear</button>
     </div>
   </aside>
 
-  <aside id="wordsPanel" class="panel" aria-label="Word fixes" hidden>
+  <aside id="wordsPanel" class="panel" aria-label="Word fixes" data-i18n-attr="aria-label" hidden>
     <div class="panel-head">
-      <h2>Word fixes</h2>
-      <button type="button" class="close" data-close="wordsPanel" aria-label="Close word fixes">×</button>
+      <h2 data-i18n>Word fixes</h2>
+      <button type="button" class="close" data-close="wordsPanel" aria-label="Close word fixes" data-i18n-attr="aria-label">×</button>
     </div>
-    <p class="hint">Names and words it gets wrong: when it writes the first, it shows the second instead.
+    <p class="hint" data-i18n>Names and words it gets wrong: when it writes the first, it shows the second instead.
       Leave the first box empty to set only how a word is written, such as <i>NVIDIA</i>.</p>
     <form id="wordForm" class="word-form">
-      <label>When it writes <input id="heardInput" autocomplete="off" placeholder="jo anne"></label>
-      <label>Show instead <input id="writeInput" autocomplete="off" placeholder="Joanne" required></label>
-      <button type="submit" class="primary">Add</button>
+      <label><span data-i18n>When it writes</span> <input id="heardInput" autocomplete="off" placeholder="jo anne"></label>
+      <label><span data-i18n>Show instead</span> <input id="writeInput" autocomplete="off" placeholder="Joanne" required></label>
+      <button type="submit" class="primary" data-i18n>Add</button>
     </form>
     <ul class="word-list" id="wordList"></ul>
-    <p class="empty" id="wordsEmpty">No word fixes yet.</p>
+    <p class="empty" id="wordsEmpty" data-i18n>No word fixes yet.</p>
     <div class="panel-actions words-share">
       <button type="button" id="wordsExportBtn" data-i18n>Export</button>
       <button type="button" id="wordsImportBtn" data-i18n>Import</button>
@@ -137,53 +137,57 @@
     <p class="file-message" id="wordsFileMsg" role="status" hidden></p>
   </aside>
 
-  <aside id="settingsPanel" class="panel" aria-label="Display settings" hidden>
+  <aside id="settingsPanel" class="panel" aria-label="Display settings" data-i18n-attr="aria-label" hidden>
     <div class="panel-head">
-      <h2>Display</h2>
-      <button type="button" class="close" data-close="settingsPanel" aria-label="Close display settings">×</button>
+      <h2 data-i18n>Display</h2>
+      <button type="button" class="close" data-close="settingsPanel" aria-label="Close display settings" data-i18n-attr="aria-label">×</button>
     </div>
     <fieldset class="field">
-      <legend>Text size</legend>
-      <label class="range"><span class="row">Size <output id="sizeOut"></output></span>
+      <legend data-i18n>Text size</legend>
+      <label class="range"><span class="row"><span data-i18n>Size</span> <output id="sizeOut"></output></span>
         <input type="range" id="sizeInput" min="0" max="8" step="1"></label>
-      <p class="hint small">The letters keep this size in every window: a wider window holds more words, a taller one more lines.</p>
+      <p class="hint small" data-i18n>The letters keep this size in every window: a wider window holds more words, a taller one more lines.</p>
     </fieldset>
     <fieldset class="field">
-      <legend>Lines</legend>
-      <label class="check"><input type="checkbox" id="fillInput"> As many as fit</label>
-      <label class="range"><span class="row">Lines shown <output id="linesOut"></output></span>
+      <legend data-i18n>Lines</legend>
+      <label class="check"><input type="checkbox" id="fillInput"> <span data-i18n>As many as fit</span></label>
+      <label class="range"><span class="row"><span data-i18n>Lines shown</span> <output id="linesOut"></output></span>
         <input type="range" id="linesInput" min="1" max="8" step="1"></label>
     </fieldset>
     <fieldset class="field">
-      <legend>Colours</legend>
+      <legend data-i18n>Colours</legend>
       <div class="swatches" id="themeChoices">
-        <button type="button" data-theme="dark" class="swatch sw-dark">White on black</button>
-        <button type="button" data-theme="yellow" class="swatch sw-yellow">Yellow on black</button>
-        <button type="button" data-theme="light" class="swatch sw-light">Black on white</button>
-        <button type="button" data-theme="navy" class="swatch sw-navy">White on navy</button>
+        <button type="button" data-theme="dark" class="swatch sw-dark" data-i18n>White on black</button>
+        <button type="button" data-theme="yellow" class="swatch sw-yellow" data-i18n>Yellow on black</button>
+        <button type="button" data-theme="light" class="swatch sw-light" data-i18n>Black on white</button>
+        <button type="button" data-theme="navy" class="swatch sw-navy" data-i18n>White on navy</button>
       </div>
     </fieldset>
     <fieldset class="field">
-      <legend>Lettering</legend>
+      <legend data-i18n>Lettering</legend>
       <div class="choice" id="fontChoices">
-        <button type="button" data-font="legible" class="opt font-legible">Easy-read</button>
-        <button type="button" data-font="system" class="opt font-system">Standard</button>
+        <button type="button" data-font="legible" class="opt font-legible" data-i18n>Easy-read</button>
+        <button type="button" data-font="system" class="opt font-system" data-i18n>Standard</button>
       </div>
-      <label class="check"><input type="checkbox" id="boldInput"> Bold</label>
-      <label class="check"><input type="checkbox" id="centreInput"> Centred</label>
-      <label class="check"><input type="checkbox" id="upperInput"> Capitals only</label>
-      <label class="check"><input type="checkbox" id="dimInput"> Dim older lines</label>
+      <label class="check"><input type="checkbox" id="boldInput"> <span data-i18n>Bold</span></label>
+      <label class="check"><input type="checkbox" id="centreInput"> <span data-i18n>Centred</span></label>
+      <label class="check"><input type="checkbox" id="upperInput"> <span data-i18n>Capitals only</span></label>
+      <label class="check"><input type="checkbox" id="dimInput"> <span data-i18n>Dim older lines</span></label>
     </fieldset>
     <fieldset class="field">
-      <legend>While captioning</legend>
-      <label class="check"><input type="checkbox" id="awakeInput"> Keep the screen awake</label>
+      <legend data-i18n>While captioning</legend>
+      <label class="check"><input type="checkbox" id="awakeInput"> <span data-i18n>Keep the screen awake</span></label>
     </fieldset>
     <fieldset class="field">
-      <legend>Language</legend>
-      <label class="mic-choice">Spoken <select id="langSelect2"></select></label>
-      <p class="hint">Kept on this device (remove one to free the space; it downloads again when chosen):</p>
+      <legend data-i18n>Language</legend>
+      <label class="mic-choice"><span data-i18n>Spoken</span> <select id="langSelect2"></select></label>
+      <p class="hint" data-i18n>Kept on this device (remove one to free the space; it downloads again when chosen):</p>
       <ul class="word-list lang-list" id="langList"></ul>
-      <p class="empty" id="langsEmpty">None yet.</p>
+      <p class="empty" id="langsEmpty" data-i18n>None yet.</p>
+    </fieldset>
+    <fieldset class="field">
+      <legend id="uiLangLabel" data-i18n>Interface language</legend>
+      <div class="mic-choice"><select id="uiLangSelect" aria-labelledby="uiLangLabel"></select></div>
     </fieldset>
   </aside>
 </main>
@@ -191,9 +195,9 @@
 <footer class="status" id="statusBar">
   <span id="statusText">Ready</span>
   <span class="status-right"><span id="cpuText"></span><span id="engineText"></span>
-    <a href="https://nowcaption.co.uk" target="_blank" rel="noopener">NowCaption for Linux</a>
-    <a href="https://github.com/Techlm77/nowcaption-web/blob/main/THIRD-PARTY-NOTICES.md" target="_blank" rel="noopener">Licences</a>
-    <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></span>
+    <a href="https://nowcaption.co.uk" target="_blank" rel="noopener" data-i18n>NowCaption for Linux</a>
+    <a href="https://github.com/Techlm77/nowcaption-web/blob/main/THIRD-PARTY-NOTICES.md" target="_blank" rel="noopener" data-i18n>Licences</a>
+    <a href="privacy.html" target="_blank" rel="noopener" data-i18n>Privacy</a></span>
 </footer>
 
 <!-- the page's scripts, in order: they share one global scope (see js/main.js) -->

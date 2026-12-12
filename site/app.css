@@ -314,6 +314,10 @@ body.pip .waiting { font-size: 18px; }
   body.running .tool span { display: none; }
   body.running .tool { padding: 8px; }
 }
+/* the bar's words do not fit (an interface language with longer words than English, main.js fitBar): icons only */
+.bar.icons .tool span { display: none; }
+.bar.icons .tool { padding: 8px; }
+.bar.tight .tools .primary { white-space: normal; line-height: 1.15; min-width: 0; text-align: center; }
 @media (max-width: 720px) {
   .bar { gap: 6px; padding-left: 12px; padding-right: 12px; }
   .brand-name { display: none; }
@@ -380,3 +384,14 @@ body.pip .waiting { font-size: 18px; }
 .file-message { margin: 0; line-height: 1.45; }
 .file-message.error { color: var(--ui-danger); }
 #wordList { max-height: max(40vh, 160px); overflow: auto; }  /* a long shared list scrolls: Export / Import stay near */
+/* ---- installed app with its title bar hidden (window-controls-overlay: Edge on Windows opens it so) ----
+   The window's own buttons (…, minimise, maximise, close) sit over the top right of the page: keep the
+   tools clear of them, and let the bar move the window as a title bar does. */
+@media (display-mode: window-controls-overlay) {
+  .bar {
+    -webkit-app-region: drag; app-region: drag;
+    padding-top: max(10px, env(titlebar-area-y, 0px));
+    padding-right: max(18px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 8px));
+  }
+  .bar button, .bar a, .bar select, .bar input { -webkit-app-region: no-drag; app-region: no-drag; }
+}

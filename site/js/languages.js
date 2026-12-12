@@ -7,11 +7,13 @@ let languages = [];            // the catalogue's languages, English first
 const downloadedLangs = new Set();  // codes of the languages whose model is in this browser's cache
 
 function langEntry(code = settings.lang) { return languages.find(l => l.code === code) || null; }
-function langName(code = settings.lang) { const l = langEntry(code); return l ? l.name : (code === 'en' ? 'English' : code); }
-// "Spanish (Español)": the English name, then the language's own (as the desktop app names it)
+// The language's name in the interface language (the catalogue's English names are the keys, i18n.js)
+function langName(code = settings.lang) { const l = langEntry(code); return l ? t(l.name) : (code === 'en' ? t('English') : code); }
+// "Spanish (Español)": the name in the interface language, then the language's own (as the desktop app names it)
 function langTitle(l) {
-  if (!l.native || l.native === l.name) return l.name;
-  const name = l.name.endsWith(')') && l.name.includes(' (') ? l.name.slice(0, l.name.indexOf(' (')) : l.name;
+  const own = t(l.name);
+  if (!l.native || l.native === own) return own;
+  const name = own.endsWith(')') && own.includes(' (') ? own.slice(0, own.indexOf(' (')) : own;
   return name + ' (' + l.native + ')';
 }
 const HTML_LANG = {zh: 'zh-Hans'};  // for the right glyphs and screen readers
@@ -44,13 +46,14 @@ function renderLanguages() {
   for (const sel of els.langSelects) {  // on the welcome card, and in Display settings
     sel.textContent = '';
     for (const l of languages)
-      sel.append(new Option(langTitle(l) + (downloadedLangs.has(l.code) ? '' : ' · ' + mb(l.bytes) + ' download'), l.code));
-    if (!languages.length) sel.append(new Option('English', 'en'));
+      sel.append(new Option(downloadedLangs.has(l.code) ? langTitle(l) : t('{language} · {size} download', {language: langTitle(l), size: mb(l.bytes)}), l.code));
+    if (!languages.length) sel.append(new Option(t('English'), 'en'));
     sel.value = settings.lang;
   }
   renderLanguageGrid();
   const current = langEntry();
-  els.langChipName.textContent = current ? (current.native || current.name) + (current.native && current.native !== current.name ? ' · ' + current.name.replace(/ \(.*\)$/, '') : '') : 'English';
+  const own = current ? t(current.name) : '';
+  els.langChipName.textContent = current ? (current.native || own) + (current.native && current.native !== own ? ' · ' + own.replace(/ \(.*\)$/, '') : '') : t('English');
   const lang = HTML_LANG[settings.lang] || settings.lang;
   els.captionText.lang = lang;
   els.transcriptList.lang = lang;
@@ -61,8 +64,8 @@ function renderLanguages() {
     const li = document.createElement('li');
     const name = document.createElement('span'); name.className = 'write'; name.textContent = langTitle(l);
     const size = document.createElement('span'); size.className = 'heard'; size.textContent = mb(l.bytes);
-    const x = document.createElement('button'); x.type = 'button'; x.textContent = 'Remove';
-    x.setAttribute('aria-label', 'Remove ' + l.name + ' from this device');
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = t('Remove');
+    x.setAttribute('aria-label', t('Remove {language} from this device', {language: t(l.name)}));
     x.addEventListener('click', () => removeLanguage(l));
     li.append(name, size, x);
     els.langList.append(li);
@@ -98,11 +101,11 @@ function renderLanguageGrid() {
     native.lang = HTML_LANG[l.code] || l.code;
     const english = document.createElement('span');
     english.className = 'english';
-    english.textContent = l.native && l.native !== l.name ? l.name : '';
+    english.textContent = l.native && l.native !== t(l.name) ? t(l.name) : '';  // in the interface language
     const note = document.createElement('span');
     note.className = 'note';
-    note.textContent = l.code === suggested && l.code !== 'en' ? 'Your browser’s language' :
-      downloadedLangs.has(l.code) ? 'Ready on this device' : mb(l.bytes) + ' download';
+    note.textContent = l.code === suggested && l.code !== 'en' ? t('Your browser’s language') :
+      downloadedLangs.has(l.code) ? t('Ready on this device') : t('{size} download', {size: mb(l.bytes)});
     b.append(native, english, note);
     b.addEventListener('click', () => {
       settings.langChosen = true;

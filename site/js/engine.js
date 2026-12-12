@@ -6,16 +6,22 @@
 let worker = null;
 let engineState = 'starting';   // need-download | loading | ready | error
 let engineWaiters = [];
-const mb = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
+let lastEngineStatus = null;    // shown again when the interface language changes (main.js showTexts)
+// A size in MB, written the interface language's way (1,5 MB in German)
+function mb(n) {
+  const digits = n < 10485760 ? 1 : 0;
+  return t('{size} MB', {size: (n / 1048576).toLocaleString(uiLang, {minimumFractionDigits: digits, maximumFractionDigits: digits})});
+}
 
 function startWorker() {
   const w = new Worker('engine-worker.js');
   worker = w;
   engineState = 'starting';
+  lastEngineStatus = null;
   els.message.hidden = true;
   // an old language's worker still hands over the lines it finishes (see changeLanguage)
   w.onmessage = (e) => { if (w === worker || e.data.type === 'line') onEngineMessage(e.data); };
-  w.onerror = (e) => { if (w === worker) showMessage('The speech engine stopped: ' + (e.message || 'unknown error')); };
+  w.onerror = (e) => { if (w === worker) showMessage(t('The speech engine stopped: {error}', {error: e.message || t('unknown error')})); };
   w.postMessage({type: 'fixes', list: settings.fixes});
   w.postMessage({type: 'init', lang: settings.lang, download: false});  // loads at once if downloaded before
 }
@@ -23,24 +29,26 @@ function startWorker() {
 function onEngineMessage(m) {
   if (m.type === 'status') {
     engineState = m.state;
+    lastEngineStatus = m;
     const name = langName(m.lang);
     if (m.state === 'need-download') {
-      els.placeholderNote.textContent = 'The first start in ' + name + ' downloads its speech model (' + mb(m.bytes) + ') once. After that it works offline.';
+      els.placeholderNote.textContent = t('The first start in {language} downloads its speech model ({size}) once. After that it works offline.', {language: name, size: mb(m.bytes)});
       if (downloadedLangs.delete(m.lang)) renderLanguages();
     } else if (m.state === 'loading') {
       els.placeholderNote.textContent = '';
-      setStatus('Loading the ' + name + ' speech model…');
+      setStatus(t('Loading the {language} speech model…', {language: name}));
     } else if (m.state === 'ready') {
       els.progress.hidden = true;
       els.placeholderNote.textContent = '';
-      els.engineText.textContent = name + (m.punctuation || m.lang !== 'en' ? '' : ' (no punctuation)') + ' · runs on this device';
-      setStatus(running ? listeningText() : 'Ready');
+      els.engineText.textContent = m.punctuation || m.lang !== 'en' ? t('{language} · runs on this device', {language: name})
+        : t('{language} (no punctuation) · runs on this device', {language: name});
+      setStatus(running ? listeningText() : t('Ready'));
       if (!downloadedLangs.has(m.lang)) { downloadedLangs.add(m.lang); renderLanguages(); }
       engineWaiters.forEach(f => f.resolve());
       engineWaiters = [];
       if (!running && !starting) setStartButtons();
     } else if (m.state === 'error') {
-      showMessage('The speech engine could not start: ' + m.message);
+      showMessage(t('The speech engine could not start: {error}', {error: m.message}));
       engineWaiters.forEach(f => f.reject(new Error(m.message)));
       engineWaiters = [];
       if (!running && !starting) setStartButtons();
@@ -49,7 +57,7 @@ function onEngineMessage(m) {
     els.progress.hidden = false;
     if (!running) setStartButtons(t('Downloading… {pct}%', {pct: Math.floor(m.total ? 100 * m.loaded / m.total : 0)}), true);
     els.progressFill.style.width = (m.total ? 100 * m.loaded / m.total : 0).toFixed(1) + '%';
-    els.progressText.textContent = 'Downloading the ' + langName() + ' speech model: ' + mb(m.loaded) + ' of ' + mb(m.total);
+    els.progressText.textContent = t('Downloading the {language} speech model: {done} of {total}', {language: langName(), done: mb(m.loaded), total: mb(m.total)});
   } else if (m.type === 'caption') {
     // every word so far: the finished lines' and the live passage's (the settled text on screen is only the last 60 lines)
     if (trace) trace.captions.push({t: performance.now(), words: trace.lineWords + (m.live + ' ' + m.growing).split(/\s+/).filter(Boolean).length});
@@ -60,7 +68,7 @@ function onEngineMessage(m) {
     if (!els.transcriptPanel.hidden) renderTranscript();
   } else if (m.type === 'stats') {
     if (trace) trace.load.push(m.load);
-    els.cpuText.textContent = 'Speech engine: ' + Math.max(1, Math.round(m.load * 100)) + '% of one CPU core';
+    els.cpuText.textContent = t('Speech engine: {pct}% of one CPU core', {pct: Math.max(1, Math.round(m.load * 100))});
   }
 }
 

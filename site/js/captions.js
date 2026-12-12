@@ -45,11 +45,11 @@ function clock(t) {
 function transcriptItem(time, text, pending) {
   const li = document.createElement('li');
   if (pending) li.className = 'pending';
-  const t = document.createElement('time');
-  t.textContent = time ? clock(time) : 'now';
+  const when = document.createElement('time');
+  when.textContent = time ? clock(time) : t('now');
   const s = document.createElement('span');
   s.textContent = text;
-  li.append(t, s);
+  li.append(when, s);
   return li;
 }
 
@@ -82,8 +82,8 @@ function flash(button, text) {
 }
 
 els.copyBtn.addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(transcriptText()); flash(els.copyBtn, 'Copied'); }
-  catch (e) { flash(els.copyBtn, 'Copy failed'); }
+  try { await navigator.clipboard.writeText(transcriptText()); flash(els.copyBtn, t('Copied')); }
+  catch (e) { flash(els.copyBtn, t('Copy failed')); }
 });
 els.saveBtn.addEventListener('click', () => {
   saveFile(`captions-${fileStamp()}.txt`, transcriptText(), 'text/plain;charset=utf-8');
@@ -91,12 +91,12 @@ els.saveBtn.addEventListener('click', () => {
 els.clearBtn.addEventListener('click', () => {
   if (els.clearBtn.dataset.sure !== '1') {  // a second click within 3 s clears
     els.clearBtn.dataset.sure = '1';
-    els.clearBtn.textContent = 'Click again to clear';
-    setTimeout(() => { els.clearBtn.dataset.sure = ''; els.clearBtn.textContent = 'Clear'; }, 3000);
+    els.clearBtn.textContent = t('Click again to clear');
+    setTimeout(() => { els.clearBtn.dataset.sure = ''; els.clearBtn.textContent = t('Clear'); }, 3000);
     return;
   }
   els.clearBtn.dataset.sure = '';
-  els.clearBtn.textContent = 'Clear';
+  els.clearBtn.textContent = t('Clear');
   lines.length = 0;
   sessionStart = running ? Date.now() : 0;  // a new transcript: its subtitles count from now
   sessionCleared = running;

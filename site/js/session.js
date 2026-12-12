@@ -4,24 +4,28 @@
 
 // ---- start and stop -------------------------------------------------------------------------------
 let running = false, starting = false;
-let sound = null, audioCtx = null, captureNode = null, sourceName = '';
+let sound = null, audioCtx = null, captureNode = null, sourceName = '';  // the microphone's or the shared tab's name, if given
 
-function listeningText() { return 'Listening to ' + sourceName; }
+function listeningText() {
+  const mic = settings.source === 'mic';
+  if (!sourceName) return mic ? t('Listening to the microphone') : t('Listening to the shared sound');
+  return mic ? t('Listening to {name}', {name: sourceName}) : t('Listening to “{name}”', {name: sourceName});
+}
 
 async function start() {
   if (running || starting) return;
   starting = true;
-  setStartButtons('Starting…', true);
+  setStartButtons(t('Starting…'), true);
   els.message.hidden = true;
   try {
     // ask for the sound first: sharing a screen must follow the click at once
     sound = await openSound();
     if (trace) trace.soundAt = performance.now();
     const track = sound.getAudioTracks()[0];
-    sourceName = settings.source === 'mic' ? (track.label || 'the microphone') : (track.label ? '“' + track.label + '”' : 'the shared sound');
-    track.addEventListener('ended', () => stop('The shared sound has ended.'));
+    sourceName = track.label || '';
+    track.addEventListener('ended', () => stop(t('The shared sound has ended.')));
     if (settings.source === 'mic') listMics();
-    if (engineState !== 'ready') setStatus('Loading the ' + langName() + ' speech model…');
+    if (engineState !== 'ready') setStatus(t('Loading the {language} speech model…', {language: langName()}));
     await engineReady();
     await openAudio(sound);
     running = true;
@@ -36,7 +40,7 @@ async function start() {
     keepAwake(settings.awake);
   } catch (e) {
     closeAudio();
-    showMessage(e instanceof UserError ? e.message : 'Could not start: ' + (e.message || e), e instanceof UserError);
+    showMessage(e instanceof UserError ? e.message : t('Could not start: {error}', {error: e.message || e}), e instanceof UserError);
   } finally {
     starting = false;
     setStartButtons();
@@ -45,7 +49,7 @@ async function start() {
 
 function setStartButtons(text, disabled = false) {
   for (const b of [els.startBtn, els.bigStartBtn]) {
-    b.textContent = text || (running ? 'Stop' : 'Start captions');
+    b.textContent = text || (running ? t('Stop') : t('Start captions'));
     b.disabled = disabled;
   }
   els.startBtn.classList.toggle('stop', running && !text);
@@ -94,7 +98,7 @@ function stop(reason) {
   els.waiting.hidden = true;
   els.cpuText.textContent = '';
   setStartButtons();
-  setStatus(reason || 'Stopped. Press Start to carry on.');
+  setStatus(reason || t('Stopped. Press Start to carry on.'));
   keepAwake(false);
   if (!caption.settled && !caption.live && !caption.growing) els.welcome.hidden = false;
 }
@@ -116,7 +120,7 @@ function showMessage(text, plain) {
   els.message.classList.toggle('plain', !!plain);
   els.message.textContent = text;
   els.progress.hidden = true;
-  setStatus(plain ? 'Not started' : 'Something went wrong');
+  setStatus(plain ? t('Not started') : t('Something went wrong'));
 }
 
 // ---- keep the screen awake while captioning --------------------------------------------------------
@@ -134,4 +138,13 @@ async function keepAwake(on) {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && running && settings.awake) keepAwake(true);
+});
+// A phone silences the microphone of a browser that is not in front (another app, the screen off), and
+// Chrome then goes on sending silence when the page is back (Android 16, Chrome 133): captions stopped for
+// good while still "Listening". Back in front, take the microphone again.
+let hiddenWhileListening = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { hiddenWhileListening = running && coarse && settings.source === 'mic'; return; }
+  if (hiddenWhileListening && running && !starting) { stop(); start(); }
+  hiddenWhileListening = false;
 });

@@ -14,7 +14,7 @@ function renderWords() {
     }
     const w = document.createElement('span'); w.className = 'write'; w.textContent = write;
     const x = document.createElement('button'); x.type = 'button'; x.textContent = '×';
-    x.setAttribute('aria-label', 'Remove ' + write);
+    x.setAttribute('aria-label', t('Remove {word}', {word: write}));
     x.addEventListener('click', () => { settings.fixes.splice(i, 1); wordsChanged(); });
     li.append(w, x);
     els.wordList.append(li);
