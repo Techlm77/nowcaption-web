@@ -11,7 +11,9 @@
 //     written, with two habits put right (LATE_MARKS, OPENERS). Chinese is handled as one word per
 //     character (words.js) and shown without spaces;
 //   - a beam search (Chinese) can change words it has already given: its text is held steady (steady.js);
-//   - a word the model repeats on one 80 ms frame is dropped (tokens.py).
+//   - a word the model repeats on one 80 ms frame is dropped (tokens.py);
+//   - two people talking at once: when the model is left following the voice that stopped, a fresh stream
+//     decodes the last 3 s again and takes over (unstick: the app's two-voices fix, after 1.2.7).
 // Needs words.js and steady.js loaded first (importScripts in the worker; require in Node).
 'use strict';
 
@@ -33,6 +35,24 @@ const STREAM_RESET_CHARS = 20000;
 // every pause in digital silence: sherpa-onnx's beam search compares whole token histories at every step,
 // so its CPU grew with the stream, and guesses that differ only in words long finished fill its paths.
 const BEAM_RESET_CHARS = 1000;
+// Two people talking at once: the model follows the louder voice, and when that voice stops it can ignore
+// the one still talking until the overlap leaves its memory of the last 5.6 s of sound (the encoder's left
+// context), so captions stopped for 5 to 8 s (see unstick). After STALL_S of sound no quieter than
+// STALL_LEVEL of the speech words came with (20 dB: on a call one person can be that much quieter than
+// another) and no new word, the last STALL_BACK_S of sound is decoded again on a fresh stream; if that finds
+// words, captions go on from it. A fresh stream that finds none waits twice as long before the next try, up
+// to STALL_MAX_S. Loudness is measured over the last LOUD_S: 40 ms pieces of quiet speech are often quieter
+// still. Only when words were coming (STALL_ARM_WORDS in the STALL_ARM_S before the last one), and at most
+// once in STALL_EVERY_S: music and noise rarely give words that fast, and a fresh stream would only guess.
+const STALL_S = 1.2;
+const STALL_BACK_S = 3.0;
+const STALL_LEVEL = 0.1;
+const STALL_FLOOR = 100 / 32768;  // sound quieter than this never counts as speech
+const STALL_MAX_S = 8.0;
+const LOUD_S = 0.5;
+const STALL_ARM_WORDS = 3;
+const STALL_ARM_S = 3.0;
+const STALL_EVERY_S = 10.0;
 // A model that writes its own punctuation often ends a sentence only once it hears the next one begin:
 // after a pause, the full stop or question mark came first in the next line in 30 of 39 German and 15 of
 // 39 Spanish test sentences. It goes back to the end of the line it belongs to.
@@ -178,6 +198,15 @@ function lineCut(text) {
   return cut;
 }
 
+// A block's sum of squares, as the app's float(np.dot(samples, samples)) gives it: a float32 number. The
+// app's BLAS adds in float32, in an order of its own (it depends on the CPU); here the sum is in float64 and
+// rounded once to float32, so the two differ by at most a few units in the last place.
+function energy(samples) {
+  let e = 0;
+  for (let i = 0; i < samples.length; i++) e += samples[i] * samples[i];
+  return Math.fround(e);
+}
+
 class Captioner {
   // engine: {createStream(), acceptWaveform(stream, samples), decodeReady(stream) -> bool (ran),
   //          result(stream) -> {tokens, timestamps, text}, reset(stream), freeStream(stream)}
@@ -194,6 +223,11 @@ class Captioner {
     this.cased = !!options.cased;
     this.steady = options.rewrites ? new SteadyText() : null;
     this.fixes = new WordFixes();
+    // seconds of sound watched; when a fresh stream last took over (see unstick). Kept by clear(), as in the app.
+    this.clock = 0;
+    this.lastUnstick = -STALL_EVERY_S;
+    this.level = 0;    // how loud the sound was when words came (see STALL_LEVEL)
+    this.unstuck = 0;  // times a fresh stream took over (see unstick)
     this.clear(true);
   }
 
@@ -231,6 +265,7 @@ class Captioner {
     this.flushed = true;
     this.fed = 0;          // seconds of audio the stream has been given: SteadyText's clock
     if (this.steady) this.steady.reset();
+    this.watchReset();
     if (!quiet) this.update();
   }
 
@@ -288,15 +323,8 @@ class Captioner {
     }
     this.fed += samples.length / RATE;
     const ran = this.engine.decodeReady(s);
-    if (ran || this.result === null) {  // only a decode changes it: one 40 ms block in four
-      const r = this.engine.result(s);
-      let text = joinTokens(r.tokens || [], r.timestamps || []) || (r.text || '').trim();
-      // spaced: Chinese gets a space after each character, so its words are split like any other
-      // language's; people read it without them (passage, onLine)
-      if (this.cased) text = spaced(text.replace(OPENERS, ' $1'));
-      if (this.steady) text = this.steady.update(text, this.fed);  // only the newest words may change
-      this.result = text;
-    }
+    if (ran || this.result === null) this.read();  // only a decode changes it: one 40 ms block in four
+    if (!force) this.watch(samples);
     const text = this.result;
     let fresh = text.slice(this.done), committed = false;
     const late = this.cased ? LATE_MARKS.exec(fresh) : null;
@@ -329,6 +357,112 @@ class Captioner {
     }
   }
 
+  // A stream's text, as the recognizer gives it (the app's Recognizer.get_result: tokens.py).
+  heardBy(s) {
+    const r = this.engine.result(s);
+    return joinTokens(r.tokens || [], r.timestamps || []) || (r.text || '').trim();
+  }
+
+  // The stream's text after a decode, as shown (see SteadyText).
+  read() {
+    let text = this.heardBy(this.stream);
+    // spaced: Chinese gets a space after each character, so its words are split like any other
+    // language's; people read it without them (passage, onLine)
+    if (this.cased) text = spaced(text.replace(OPENERS, ' $1'));
+    if (this.steady) text = this.steady.update(text, this.fed);  // only the newest words may change
+    this.result = text;
+  }
+
+  // Nothing to compare with yet: a new stream, or a cleared one (see unstick).
+  watchReset() {
+    this.heardText = null;   // the text when the last word came
+    this.noWord = 0;         // seconds since the last word
+    this.stall = 0;          // of them, as loud as speech
+    this.stallWait = STALL_S;
+    this.recentAudio = [];   // the last STALL_BACK_S of sound
+    this.recentLen = 0;
+    this.energy = [];        // the last LOUD_S: [sum of squares, samples]
+    this.energySum = 0;
+    this.energyLen = 0;
+    this.words = 0;          // the stream's word count
+    this.wordTimes = [];     // when it last grew (see STALL_ARM_S)
+  }
+
+  // After a decode: note whether words came, and how loud the sound was.
+  watch(samples) {
+    const n = samples.length;
+    this.recentAudio.push(samples);
+    this.recentLen += n;
+    while (this.recentLen - this.recentAudio[0].length >= STALL_BACK_S * RATE) this.recentLen -= this.recentAudio.shift().length;
+    const e = energy(samples);
+    this.energy.push([e, n]);
+    this.energySum += e;
+    this.energyLen += n;
+    while (this.energyLen - this.energy[0][1] >= LOUD_S * RATE) {
+      const [e0, n0] = this.energy.shift();
+      this.energySum -= e0;
+      this.energyLen -= n0;
+    }
+    const loud = this.energyLen ? Math.sqrt(Math.max(this.energySum, 0) / this.energyLen) : 0;
+    this.clock += n / RATE;
+    if (this.result !== this.heardText) {
+      this.heardText = this.result;
+      this.noWord = 0;
+      this.stall = 0;
+      this.stallWait = STALL_S;
+      if (loud) this.level = !this.level ? loud : 0.9 * this.level + 0.1 * loud;
+      const words = wordsOf(this.result).length;
+      for (let k = Math.min(Math.max(words - this.words, 0), STALL_ARM_WORDS); k > 0; k--) this.wordTimes.push(this.clock);
+      this.words = words;
+      while (this.wordTimes.length && this.wordTimes[0] < this.clock - STALL_ARM_S) this.wordTimes.shift();
+      return;
+    }
+    this.noWord += n / RATE;
+    if (this.level && loud > Math.max(STALL_FLOOR, STALL_LEVEL * this.level)) this.stall += n / RATE;
+    if (this.stall >= this.stallWait && this.wordTimes.length >= STALL_ARM_WORDS
+        && this.clock - this.lastUnstick >= STALL_EVERY_S) this.unstick();
+  }
+
+  // Sound as loud as speech, and no new word for a while: decode the last of it again on a fresh stream,
+  // warmed up as a new stream is. If that hears words, the words being spoken become a line and captions go
+  // on from the fresh stream (the old one is freed); if not, the fresh one is freed and the next try waits
+  // twice as long. Measured in the app, through the Captioner, with a second voice over the first for 2 to
+  // 6 s (as loud, or 4 dB louder), then one going on alone: captions that stopped over 2 s longer than
+  // without the second voice, English 7 -> 1 of 84, Spanish 6 -> 1 of 118, Chinese (beam search) 13 -> 2
+  // of 120; without the second voice, and on music and noise, the same words.
+  unstick() {
+    const all = new Float32Array(this.recentLen);  // np.concatenate(recent_audio)
+    let at = 0;
+    for (const x of this.recentAudio) { all.set(x, at); at += x.length; }
+    const keep = Math.trunc(Math.min(this.noWord, STALL_BACK_S) * RATE);
+    const back = keep ? all.subarray(Math.max(0, all.length - keep)) : all;  // all[-keep:]
+    const fresh = this.engine.createStream();
+    const warm = new Float32Array(Math.round(WARMUP_S * RATE) + back.length);
+    warm.set(back, warm.length - back.length);
+    this.engine.acceptWaveform(fresh, warm);
+    this.engine.decodeReady(fresh);
+    if (!wordsOf(this.heardBy(fresh)).length) {
+      this.engine.freeStream(fresh);
+      this.stall = 0;
+      this.stallWait = Math.min(2 * this.stallWait, STALL_MAX_S);
+      return false;
+    }
+    this.commitPartial();
+    this.engine.freeStream(this.stream);
+    this.stream = fresh;
+    this.done = 0;
+    this.result = null;
+    this.fed = WARMUP_S + back.length / RATE;
+    if (this.steady) this.steady.reset();
+    this.read();
+    this.watchReset();
+    this.heardText = this.result;
+    this.words = wordsOf(this.result).length;
+    this.lastUnstick = this.clock;
+    this.unstuck++;
+    return true;
+  }
+
   // The stream starts again at a natural break (nothing is still being spoken): a new one, or the same
   // one reset. A new stream, and a beam search's, is warmed up at once, in the pause, as a new stream is;
   // greedy search's 20,000-character reset is not (as in the app).
@@ -341,6 +475,7 @@ class Captioner {
     }
     this.done = 0;
     this.result = null;
+    this.watchReset();
     if (this.steady) this.steady.reset();
     if (newStream || this.steady) {
       this.engine.acceptWaveform(this.stream, new Float32Array(Math.round(WARMUP_S * RATE)));
@@ -462,16 +597,21 @@ class Captioner {
     if (this.onUpdate) this.onUpdate(this.passage(growing));
   }
 
-  // Everything still pending (live lines and the words being spoken) becomes final.
-  finish() {
+  // The words being spoken become a finished line.
+  commitPartial() {
     const raw = this.partial.trim();
     if (raw) this.addLine(raw);
     this.partial = '';
     this.partialSince = null;
+  }
+
+  // Everything still pending (live lines and the words being spoken) becomes final.
+  finish() {
+    this.commitPartial();
     this.passage();
     this.settle(0);
     this.update();
   }
 }
 
-if (typeof module !== 'undefined') module.exports = {Captioner, WordFixes, joinTokens, tidy, lineCut, show};
+if (typeof module !== 'undefined') module.exports = {Captioner, WordFixes, joinTokens, tidy, lineCut, show, energy};

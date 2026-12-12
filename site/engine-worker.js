@@ -8,7 +8,8 @@
 //                                                   English if none); download: allowed to fetch it
 //               {type:'audio-port'} + transferred MessagePort: audio blocks {samples, rate} arrive on it
 //               {type:'audio', samples, rate}       an audio block (tests: in order with the messages below)
-//               {type:'fixes', list} | {type:'clear'} | {type:'finish'} | {type:'sync', id} (answered as is)
+//               {type:'fixes', list} | {type:'clear'} | {type:'finish'} | {type:'sync', id} (answered as is,
+//                                                  with unstuck: times a fresh stream took over (tests))
 // Messages out: {type:'status', state, lang, ...}  state: 'need-download' (bytes) | 'loading' |
 //                                                  'ready' (loadMs, punctuation) | 'error' (message)
 //               {type:'progress', loaded, total}
@@ -316,7 +317,7 @@ self.onmessage = async (e) => {
     } else if (msg.type === 'audio') {
       onAudio(e);
     } else if (msg.type === 'sync') {
-      post({type: 'sync', id: msg.id});
+      post({type: 'sync', id: msg.id, unstuck: captioner ? captioner.unstuck : 0});
     } else if (msg.type === 'fixes') {
       fixes = msg.list || [];
       if (captioner) captioner.setFixes(fixes);
