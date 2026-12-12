@@ -30,13 +30,13 @@ function fitCaptions(box) {
   box.style.setProperty('--cap-size', size.toFixed(1) + 'px');
   // The height of one line as this browser lays it out (Firefox rounds line boxes, so 1.22 × the size is
   // not always exact): the captions then show only whole lines, never a sliver of the one above.
-  let probe = text.querySelector('.cap-probe');
+  let probe = box.querySelector(':scope > .cap-probe');
   if (!probe) {
     probe = box.ownerDocument.createElement('div');
     probe.className = 'cap-probe';
     probe.setAttribute('aria-hidden', 'true');
     probe.textContent = 'Hg';
-    text.append(probe);
+    box.append(probe);  // beside the captions, not in them: their text stays only the captions
   }
   const line = probe.getBoundingClientRect().height || size * lh;
   const lines = settings.fill ? Math.max(1, Math.floor(h / line)) : settings.lines;

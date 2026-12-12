@@ -149,7 +149,11 @@ button.primary[disabled] { opacity: .55; cursor: default; filter: none; }
    (television captions are 32 to 42), so a wide screen does not make lines too long to follow */
 
 .caption-inner { flex: none; }
-.cap-probe { position: absolute; visibility: hidden; white-space: nowrap; pointer-events: none; top: 0; left: 0; }
+.cap-probe {  /* one line of caption lettering, measured by sizing.js */
+  position: absolute; visibility: hidden; white-space: nowrap; pointer-events: none; top: 0; left: 0;
+  font-family: var(--cap-font); font-weight: var(--cap-weight); font-size: var(--cap-size); line-height: var(--cap-lh);
+  text-transform: var(--cap-transform); letter-spacing: .005em;
+}
 .caption-text .older { opacity: var(--cap-older); transition: opacity .3s; }
 
 /* ---- the welcome card (before captioning) ---- */
