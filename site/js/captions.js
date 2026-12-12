@@ -5,6 +5,9 @@
 // ---- captions -------------------------------------------------------------------------------------
 let caption = {settled: '', live: '', growing: ''};
 const lines = [];  // finished lines {time, text}
+// What the subtitles' times count from: Date.now() when captions started (session.js), or when the
+// transcript was cleared while they ran (sessionCleared). 0: not started since the page opened or Clear.
+let sessionStart = 0, sessionCleared = false;
 
 function tailText(text, max = 1200) {
   if (text.length <= max) return text;
@@ -83,13 +86,7 @@ els.copyBtn.addEventListener('click', async () => {
   catch (e) { flash(els.copyBtn, 'Copy failed'); }
 });
 els.saveBtn.addEventListener('click', () => {
-  const blob = new Blob([transcriptText()], {type: 'text/plain;charset=utf-8'});
-  const a = document.createElement('a');
-  const d = new Date(), pad = (n) => String(n).padStart(2, '0');
-  a.download = `captions-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.txt`;
-  a.href = URL.createObjectURL(blob);
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  saveFile(`captions-${fileStamp()}.txt`, transcriptText(), 'text/plain;charset=utf-8');
 });
 els.clearBtn.addEventListener('click', () => {
   if (els.clearBtn.dataset.sure !== '1') {  // a second click within 3 s clears
@@ -101,8 +98,83 @@ els.clearBtn.addEventListener('click', () => {
   els.clearBtn.dataset.sure = '';
   els.clearBtn.textContent = 'Clear';
   lines.length = 0;
+  sessionStart = running ? Date.now() : 0;  // a new transcript: its subtitles count from now
+  sessionCleared = running;
   if (worker) worker.postMessage({type: 'clear'});
   renderCaption({settled: '', live: '', growing: ''});
   if (running) els.waiting.hidden = false;
   renderTranscript();
+});
+
+// ---- subtitles: Save as subtitles, SubRip (.srt) or WebVTT (.vtt) -------------------------------------
+// The finished lines, and the words not final yet, timed from when captions started (sessionStart), so they
+// line up with a recording started at the same moment. subtitles.js splits and times them.
+// A line's time is when its first words showed, 0.4 to 0.8 s after they were spoken (test/e2e.mjs with
+// ?trace=1, against where speech starts in its clips): its cues start this much earlier.
+const SUBTITLE_LEAD_MS = 500;
+
+function subtitleOrigin() {
+  if (sessionStart) return sessionStart;
+  const first = lines.reduce((t, l) => Math.min(t, l.time), Infinity);  // a line that came after Clear
+  return Number.isFinite(first) ? first : 0;
+}
+
+function subtitleCues() {
+  const all = lines.slice();
+  const now = liveText(caption);
+  if (now) all.push({time: caption.since || Date.now(), text: now});
+  return Subtitles.cues(all, {origin: subtitleOrigin(), lead: SUBTITLE_LEAD_MS});
+}
+
+function subtitleNote() {
+  const from = subtitleOrigin();
+  if (!from) return t('Times count from when the captions start, so they line up with a recording started then.');
+  return sessionCleared
+    ? t('Times count from {time}, when the transcript was cleared, so they line up with a recording started then.', {time: clock(from)})
+    : t('Times count from {time}, when the captions started, so they line up with a recording started then.', {time: clock(from)});
+}
+
+function showSubsMenu(open, focus = false) {
+  els.subsMenu.hidden = !open;
+  els.subsBtn.setAttribute('aria-expanded', String(open));
+  if (open) els.subsNote.textContent = subtitleNote();
+  if (focus) (open ? els.subsMenu.querySelector('[role="menuitem"]') : els.subsBtn).focus();
+}
+
+function saveSubtitles(kind) {
+  showSubsMenu(false, true);
+  const cues = subtitleCues();
+  if (!cues.length) { flash(els.subsBtn, t('Nothing to save yet')); return; }
+  const from = new Date(subtitleOrigin()), pad = (n) => String(n).padStart(2, '0');
+  const name = `captions-${fileStamp(from)}.${kind}`;
+  if (kind === 'vtt') {
+    const when = `${from.getFullYear()}-${pad(from.getMonth() + 1)}-${pad(from.getDate())} ${clock(from)}`;
+    saveFile(name, Subtitles.vtt(cues, t('NowCaption Web. Times count from {time}.', {time: when})), 'text/vtt;charset=utf-8');
+  } else {
+    saveFile(name, '\uFEFF' + Subtitles.srt(cues), 'application/x-subrip;charset=utf-8');  // the mark: players read it as UTF-8
+  }
+}
+
+els.subsBtn.addEventListener('click', () => showSubsMenu(els.subsMenu.hidden, true));
+els.subsBtn.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); showSubsMenu(true, true); }
+});
+els.subsMenu.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-subs]');
+  if (b) saveSubtitles(b.dataset.subs);
+});
+els.subsMenu.addEventListener('keydown', (e) => {
+  const items = [...els.subsMenu.querySelectorAll('[role="menuitem"]')];
+  const i = items.indexOf(document.activeElement);
+  const go = {ArrowDown: i + 1, ArrowUp: i - 1 + items.length, Home: 0, End: items.length - 1}[e.key];
+  if (go !== undefined) { e.preventDefault(); items[go % items.length].focus(); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); showSubsMenu(false, true); }
+  else if (e.key === 'Tab') showSubsMenu(false);
+});
+// a click or focus anywhere else closes it
+document.addEventListener('pointerdown', (e) => {
+  if (!els.subsMenu.hidden && !els.subsMenu.parentElement.contains(e.target)) showSubsMenu(false);
+});
+els.subsMenu.parentElement.addEventListener('focusout', (e) => {
+  if (!els.subsMenu.hidden && e.relatedTarget && !els.subsMenu.parentElement.contains(e.relatedTarget)) showSubsMenu(false);
 });

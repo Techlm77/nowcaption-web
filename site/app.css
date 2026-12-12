@@ -351,3 +351,32 @@ body.pip .waiting { font-size: 18px; }
 .panel fieldset, .panel .mic-choice, .lang-list { min-inline-size: 0; }
 .panel .mic-choice select { min-width: 0; flex: 1; }
 .lang-list li button { font-size: 15px; }
+
+/* ---- Save as subtitles (Transcript): a menu of the two formats; Export / Import (Words) ---- */
+/* the menu opens above the row of buttons, as wide as the row: it always fits the panel */
+.panel-actions { position: relative; }
+.panel button.menu-button::after {  /* a chevron: in CSS, so flash() can change the button's text */
+  content: ''; display: inline-block; width: .42em; height: .42em; margin: 0 2px 0 9px;
+  border: solid currentColor; border-width: 0 2px 2px 0; opacity: .75;
+  transform: translateY(-.22em) rotate(45deg);
+}
+.panel button.menu-button[aria-expanded="true"]::after { transform: translateY(.04em) rotate(-135deg); }
+.menu {
+  position: absolute; bottom: calc(100% + 6px); left: 0; right: 0; z-index: 5;
+  padding: 6px;
+  background: var(--ui-raised-2); border: 1px solid var(--ui-line); border-radius: 11px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
+}
+.menu [role="menu"] { display: grid; gap: 2px; }
+.menu button[role="menuitem"] {
+  display: grid; gap: 2px; text-align: left; width: 100%;
+  border: 0 !important; background: transparent !important; border-radius: 8px !important; padding: 8px 10px !important;
+}
+.menu button[role="menuitem"]:hover, .menu button[role="menuitem"]:focus-visible { background: var(--ui-raised) !important; }
+.menu button[role="menuitem"] span { font-weight: 700; }
+.menu small { color: var(--ui-dim); font-size: 13px; }
+.menu-note { margin: 4px 4px 2px; padding-top: 8px; border-top: 1px solid var(--ui-line); color: var(--ui-dim); font-size: 13px; line-height: 1.4; }
+.panel button:disabled { opacity: .5; cursor: default; }
+.file-message { margin: 0; line-height: 1.45; }
+.file-message.error { color: var(--ui-danger); }
+#wordList { max-height: max(40vh, 160px); overflow: auto; }  /* a long shared list scrolls: Export / Import stay near */

@@ -99,6 +99,16 @@
     <div class="panel-actions">
       <button type="button" id="copyBtn">Copy</button>
       <button type="button" id="saveBtn">Save as text</button>
+      <div class="menu-wrap">
+        <button type="button" id="subsBtn" class="menu-button" aria-haspopup="menu" aria-expanded="false" aria-controls="subsItems" data-i18n>Save as subtitles</button>
+        <div class="menu" id="subsMenu" hidden>
+          <div role="menu" id="subsItems" aria-labelledby="subsBtn" aria-describedby="subsNote">
+            <button type="button" role="menuitem" data-subs="srt"><span data-i18n>SubRip (.srt)</span><small data-i18n>For video players and editors</small></button>
+            <button type="button" role="menuitem" data-subs="vtt"><span data-i18n>WebVTT (.vtt)</span><small data-i18n>For web pages and video sites</small></button>
+          </div>
+          <p class="menu-note" id="subsNote"></p>
+        </div>
+      </div>
       <button type="button" id="clearBtn" class="quiet">Clear</button>
     </div>
   </aside>
@@ -117,6 +127,14 @@
     </form>
     <ul class="word-list" id="wordList"></ul>
     <p class="empty" id="wordsEmpty">No word fixes yet.</p>
+    <div class="panel-actions words-share">
+      <button type="button" id="wordsExportBtn" data-i18n>Export</button>
+      <button type="button" id="wordsImportBtn" data-i18n>Import</button>
+      <input type="file" id="wordsFile" accept=".json,.txt,application/json,text/plain" hidden>
+    </div>
+    <p class="hint small" data-i18n>Share one list across computers: Export saves it as a file, Import adds the fixes from one.
+      A text file with one fix per line works too: <i>jo anne → Joanne</i>, or just <i>NVIDIA</i>.</p>
+    <p class="file-message" id="wordsFileMsg" role="status" hidden></p>
   </aside>
 
   <aside id="settingsPanel" class="panel" aria-label="Display settings" hidden>
@@ -184,10 +202,12 @@
 <script src="js/settings.js" defer></script>
 <script src="js/sizing.js" defer></script>
 <script src="js/panels.js" defer></script>
+<script src="js/wordlist-files.js" defer></script>
 <script src="js/wordfixes.js" defer></script>
 <script src="js/trace.js" defer></script>
 <script src="js/languages.js" defer></script>
 <script src="js/engine.js" defer></script>
+<script src="js/subtitles.js" defer></script>
 <script src="js/captions.js" defer></script>
 <script src="js/sources.js" defer></script>
 <script src="js/session.js" defer></script>

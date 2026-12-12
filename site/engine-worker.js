@@ -12,8 +12,9 @@
 // Messages out: {type:'status', state, lang, ...}  state: 'need-download' (bytes) | 'loading' |
 //                                                  'ready' (loadMs, punctuation) | 'error' (message)
 //               {type:'progress', loaded, total}
-//               {type:'caption', settled, live, growing, gaps}   gaps: what goes between settled and live,
-//                                                  and live and growing (' ', or '' inside Chinese)
+//               {type:'caption', settled, live, growing, gaps, since}   gaps: what goes between settled and
+//                                                  live, and live and growing (' ', or '' inside Chinese);
+//                                                  since: Date.now() when the live words began (0: none)
 //               {type:'line', time, text}
 //               {type:'stats', load}            share of one CPU core the engine used (last 5 s)
 'use strict';
@@ -212,7 +213,7 @@ async function load(code, download) {
     freeStream: (s) => s.free(),
   };
   captioner = new Captioner(engine, punct,
-    (p) => post({type: 'caption', settled: p.settled, live: p.live, growing: p.growing, gaps: p.gaps}),
+    (p) => post({type: 'caption', settled: p.settled, live: p.live, growing: p.growing, gaps: p.gaps, since: p.since}),
     (line) => post({type: 'line', time: line.time, text: line.text}),
     {cased: lang.cased, rewrites: beam});
   captioner.setFixes(fixes);

@@ -451,6 +451,10 @@ class Captioner {
     const out = {settled, live: show(liveWords), growing: show(spokenWords)};
     const next = out.live || out.growing;
     out.gaps = [settled && next ? gap(settled, next) : '', out.live && out.growing ? gap(out.live, out.growing) : ''];
+    // since: when the live passage began (its oldest live line's time, or the words being spoken's), so a
+    // transcript saved before it is final can still be timed (the page's subtitles)
+    const firstLive = this.recent[this.settled - this.first];
+    out.since = (firstLive && firstLive.time) || this.partialSince || 0;
     return out;
   }
 

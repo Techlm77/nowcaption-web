@@ -25,6 +25,7 @@ async function start() {
     await engineReady();
     await openAudio(sound);
     running = true;
+    if (!sessionStart) sessionStart = Date.now();  // what the subtitles' times count from (captions.js)
     els.body.classList.add('running');
     els.welcome.hidden = true;
     els.langStep.hidden = true;
