@@ -68,47 +68,56 @@
    "code": "zh",
    "name": "Chinese (Mandarin)",
    "native": "普通话",
-   "id": "nowcaption-zh-v1",
-   "cache": "nowcaption-model-zh-9e09d1999ace",
+   "id": "nowcaption-zh-v2",
+   "cache": "nowcaption-model-zh-95f6debf09ab",
    "cased": true,
    "beam": 2,
-   "hotwords": null,
+   "hotwords": {
+    "file": "/models/chinese-mandarin-v2/hotwords.txt",
+    "score": 0.5
+   },
    "model": {
-    "encoder": "/models/chinese-mandarin-v1/encoder.int8.onnx",
-    "decoder": "/models/chinese-mandarin-v1/decoder.int8.onnx",
-    "joiner": "/models/chinese-mandarin-v1/joiner.int8.onnx",
-    "tokens": "/models/chinese-mandarin-v1/tokens.txt"
+    "encoder": "/models/chinese-mandarin-v2/encoder.int8.onnx",
+    "decoder": "/models/chinese-mandarin-v2/decoder.int8.onnx",
+    "joiner": "/models/chinese-mandarin-v2/joiner.int8.onnx",
+    "tokens": "/models/chinese-mandarin-v2/tokens.txt"
    },
    "punct": null,
-   "bytes": 135271237,
+   "bytes": 135689984,
    "files": [
     {
-     "path": "chinese-mandarin-v1/encoder.int8.onnx",
-     "size": 123731501,
-     "sha256": "1ddf69b92ff08bb101865981120fad180698699bdf8c33550d03f50e9bcfd747",
-     "fs": "/models/chinese-mandarin-v1/encoder.int8.onnx"
+     "path": "chinese-mandarin-v2/encoder.int8.onnx",
+     "size": 123731464,
+     "sha256": "f5b9e762d0fd50b50cba66f1e99bbd8e4019ae5ff4122df9ae41ff8666d0ebe2",
+     "fs": "/models/chinese-mandarin-v2/encoder.int8.onnx"
     },
     {
-     "path": "chinese-mandarin-v1/decoder.int8.onnx",
+     "path": "chinese-mandarin-v2/decoder.int8.onnx",
      "size": 7000996,
-     "sha256": "d360ee13f1accd760ffd7d1ce8b60a8f756bf30d15cf79159d375a6f7ea57535",
-     "fs": "/models/chinese-mandarin-v1/decoder.int8.onnx"
+     "sha256": "d0cbdfd4b8a33da5c60a6efa5b0f66d2a24ecbec3145ed1e7b7e331f355cea5c",
+     "fs": "/models/chinese-mandarin-v2/decoder.int8.onnx"
     },
     {
-     "path": "chinese-mandarin-v1/joiner.int8.onnx",
-     "size": 4488132,
-     "sha256": "3592ab69ecf888063f5f9b0ba1c2f8d8f9554b5dc5c83879167978c86371d04f",
-     "fs": "/models/chinese-mandarin-v1/joiner.int8.onnx"
+     "path": "chinese-mandarin-v2/joiner.int8.onnx",
+     "size": 4488129,
+     "sha256": "b3ab0432f62d6d6072a909dfa06e49a306f5e059f17e1e4226254b6ce74e2218",
+     "fs": "/models/chinese-mandarin-v2/joiner.int8.onnx"
     },
     {
-     "path": "chinese-mandarin-v1/tokens.txt",
+     "path": "chinese-mandarin-v2/tokens.txt",
      "size": 50608,
      "sha256": "40434a49618071ff0ec340cf5509707e4f7c9492d1513b112c8691961bebe09e",
-     "fs": "/models/chinese-mandarin-v1/tokens.txt"
+     "fs": "/models/chinese-mandarin-v2/tokens.txt"
+    },
+    {
+     "path": "chinese-mandarin-v2/hotwords.txt",
+     "size": 418787,
+     "sha256": "07f3c005bdc85842c8d07057965c4ff7635c2651a975ca2186aa8946b66a5be3",
+     "fs": "/models/chinese-mandarin-v2/hotwords.txt"
     }
    ],
    "licence": "CC-BY-4.0",
-   "readme": "chinese-mandarin-v1/README.txt"
+   "readme": "chinese-mandarin-v2/README.txt"
   },
   {
    "code": "hr",
