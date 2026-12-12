@@ -124,11 +124,11 @@ function showLanguageStep(show) {
 }
 
 // The heading says "Choose a language" in each language in turn, fading from one to the next, in the
-// tiles' order (A to Z by English name: Chinese, Czech, Danish, Dutch, English, ...).
-const CHOOSE = [['zh-Hans', '选择语言'], ['cs', 'Vyberte jazyk'], ['da', 'Vælg sprog'],
+// tiles' order (A to Z by English name: Chinese, Croatian, Czech, Danish, Dutch, English, ...).
+const CHOOSE = [['zh-Hans', '选择语言'], ['hr', 'Odaberite jezik'], ['cs', 'Vyberte jazyk'], ['da', 'Vælg sprog'],
   ['nl', 'Kies een taal'], ['en', 'Choose a language'], ['fi', 'Valitse kieli'], ['fr', 'Choisissez une langue'], ['de', 'Sprache auswählen'],
   ['el', 'Επιλέξτε γλώσσα'], ['hu', 'Válasszon nyelvet'], ['it', 'Seleziona una lingua'], ['pl', 'Wybierz język'],
-  ['pt', 'Selecione um idioma'], ['ro', 'Selectați limba'], ['ru', 'Выберите язык'], ['es', 'Elige un idioma'],
+  ['pt', 'Selecione um idioma'], ['ro', 'Selectați limba'], ['ru', 'Выберите язык'], ['sk', 'Vyberte jazyk'], ['es', 'Elige un idioma'],
   ['sv', 'Välj språk'], ['uk', 'Виберіть мову']];
 let titleTimer = null, titleAt = 0, titleBusy = false;
 // Fade out, change the words, fade in: each step waits for the one before (Web Animations), so the new

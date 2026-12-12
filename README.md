@@ -12,8 +12,8 @@ above a presentation.
 - **No install:** it works in any up-to-date browser. Chrome and Edge can also install it as an app
   with its own window, float the captions above other windows and share a tab's or the computer's sound.
 - **Works offline:** each language's speech model (about 120 to 130 MB) downloads once and is kept by the browser.
-- **18 languages:** English, Chinese (Mandarin), Czech, Danish, Dutch, Finnish, French, German, Greek, Hungarian,
-  Italian, Polish, Portuguese, Romanian, Russian, Spanish, Swedish and Ukrainian.
+- **20 languages:** English, Chinese (Mandarin), Croatian, Czech, Danish, Dutch, Finnish, French, German, Greek,
+  Hungarian, Italian, Polish, Portuguese, Romanian, Russian, Slovak, Spanish, Swedish and Ukrainian.
 
 What the site does with data, for IT and data-protection teams: [Privacy](https://web.nowcaption.co.uk/privacy.html).
 

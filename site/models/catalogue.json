@@ -1,6 +1,6 @@
 {
  "catalogue": 1,
- "updated": "2026-12-09",
+ "updated": "2026-12-12",
  "base": "https://huggingface.co/Techlm77/nowcaption-models/resolve/main/",
  "languages": [
   {
@@ -109,6 +109,52 @@
    ],
    "licence": "CC-BY-4.0",
    "readme": "chinese-mandarin-v1/README.txt"
+  },
+  {
+   "code": "hr",
+   "name": "Croatian",
+   "native": "Hrvatski",
+   "id": "nowcaption-hr-v1",
+   "cache": "nowcaption-model-hr-f8e20b6c8b97",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/croatian-v1/encoder.int8.onnx",
+    "decoder": "/models/croatian-v1/decoder.int8.onnx",
+    "joiner": "/models/croatian-v1/joiner.int8.onnx",
+    "tokens": "/models/croatian-v1/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129143876,
+   "files": [
+    {
+     "path": "croatian-v1/encoder.int8.onnx",
+     "size": 123731758,
+     "sha256": "4da04defec74999e4ac81318e9c0e421143ccd494be1e487c92dd8c1298f0d9a",
+     "fs": "/models/croatian-v1/encoder.int8.onnx"
+    },
+    {
+     "path": "croatian-v1/decoder.int8.onnx",
+     "size": 3981473,
+     "sha256": "0e4bc6033359fcec4cfc4c9b692f8c54706052a1810796e9573a613337786977",
+     "fs": "/models/croatian-v1/decoder.int8.onnx"
+    },
+    {
+     "path": "croatian-v1/joiner.int8.onnx",
+     "size": 1421420,
+     "sha256": "0b0bfee7d4f848c7ad74f7de732c0d6bc1ea2e00dc9a9dabbe7960266b369903",
+     "fs": "/models/croatian-v1/joiner.int8.onnx"
+    },
+    {
+     "path": "croatian-v1/tokens.txt",
+     "size": 9225,
+     "sha256": "1711631214043c8df5520449d1023aee7532f33228e523b03d5201bc6165fb83",
+     "fs": "/models/croatian-v1/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "croatian-v1/README.txt"
   },
   {
    "code": "cs",
@@ -707,6 +753,52 @@
    ],
    "licence": "CC-BY-4.0",
    "readme": "russian-v3/README.txt"
+  },
+  {
+   "code": "sk",
+   "name": "Slovak",
+   "native": "Slovenčina",
+   "id": "nowcaption-sk-v1",
+   "cache": "nowcaption-model-sk-08a5e0574447",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/slovak-v1/encoder.int8.onnx",
+    "decoder": "/models/slovak-v1/decoder.int8.onnx",
+    "joiner": "/models/slovak-v1/joiner.int8.onnx",
+    "tokens": "/models/slovak-v1/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129143857,
+   "files": [
+    {
+     "path": "slovak-v1/encoder.int8.onnx",
+     "size": 123731822,
+     "sha256": "02a33dcaea4e059f2d40ca989e31e668e2797157567eda908a5c83ef45caf114",
+     "fs": "/models/slovak-v1/encoder.int8.onnx"
+    },
+    {
+     "path": "slovak-v1/decoder.int8.onnx",
+     "size": 3981474,
+     "sha256": "6a97b3b665ab2983ad34938181dcf76d83173178ab485614f4fcf3c38910b1cc",
+     "fs": "/models/slovak-v1/decoder.int8.onnx"
+    },
+    {
+     "path": "slovak-v1/joiner.int8.onnx",
+     "size": 1421437,
+     "sha256": "1d304057e148af249bad8100ddecbe201a867b4fbe51deee6de224d754d668d8",
+     "fs": "/models/slovak-v1/joiner.int8.onnx"
+    },
+    {
+     "path": "slovak-v1/tokens.txt",
+     "size": 9124,
+     "sha256": "7e22988553e02b42a1f9cc374c81b86e064fe34eaa6366dec6354de8d4cb56f0",
+     "fs": "/models/slovak-v1/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "slovak-v1/README.txt"
   },
   {
    "code": "es",
