@@ -294,9 +294,14 @@ self.onmessage = async (e) => {
   try {
     if (msg.type === 'init') {
       if (msg.lang) langCode = msg.lang;
-      if (!ready || msg.download) ready = load(langCode, !!msg.download);
-      const engine = await ready;
-      if (!engine) ready = null;
+      // One load at a time: a request while one runs waits for it, and only downloads if that one could not
+      // load the model (it was only checking the cache). Two at once fetched every file twice (240 MB) and
+      // one of them then failed.
+      if (!ready) ready = load(langCode, !!msg.download);
+      else if (msg.download) ready = ready.then(engine => engine || load(langCode, true));
+      const mine = ready;
+      const engine = await mine;
+      if (!engine && ready === mine) ready = null;
     } else if (msg.type === 'audio-port') {
       e.ports[0].onmessage = onAudio;
     } else if (msg.type === 'audio') {

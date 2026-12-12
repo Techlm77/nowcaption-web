@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy · NowCaption Web</title>
+<meta name="description" content="What NowCaption Web does with sound, text and data: speech is recognised on your own device, and nothing is uploaded.">
+<meta name="theme-color" content="#0b0e12">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="privacy.css">
+</head>
+<body class="doc">
+<header class="bar">
+  <a class="brand" href="./">
+    <img src="icons/icon.svg" alt="" width="30" height="30">
+    <span class="brand-name">NowCaption <b>Web</b></span>
+  </a>
+  <a class="back" href="./">Open the captions</a>
+</header>
+
+<main class="doc-main">
+<h1>Privacy</h1>
+<p class="updated">Last updated 11 December 2026</p>
+
+<section class="summary" aria-labelledby="summary">
+  <h2 id="summary">In short</h2>
+  <p>NowCaption Web (<a href="https://web.nowcaption.co.uk">web.nowcaption.co.uk</a>) shows live captions in a
+  web browser. Speech is recognised on the user’s own device, by a speech engine that runs inside the browser
+  (WebAssembly, in a Web Worker). Audio, captions and transcripts are never uploaded: NowCaption Web has no
+  server of its own, no accounts, no cookies, no analytics and no adverts, and it collects no personal data.
+  The browser contacts two services, only to fetch files: GitHub Pages, which serves the site, and Hugging Face,
+  which serves each language’s speech model (about 120 to 130 MB, downloaded once). They see the visitor’s IP
+  address and which files were requested; they receive no audio or text. Settings, the word list and the
+  downloaded models are kept in the browser on that device and can be deleted there. The microphone, or screen
+  sharing for computer sound (sound only), is used only after the user presses Start and the browser has asked
+  for permission. Once a language has been downloaded, captions work with no network connection at all.</p>
+</section>
+
+<h2>Your speech stays on your device</h2>
+<ul>
+  <li>The page loads a speech engine (<a href="https://github.com/k2-fsa/sherpa-onnx">sherpa-onnx</a>, compiled to
+    WebAssembly) into a Web Worker: a background part of the same browser tab.</li>
+  <li>Sound from the microphone or a shared tab goes from the browser straight to that engine, in memory, and
+    comes back as text on the screen. The sound is not recorded or saved: each moment of it is gone once the
+    engine has heard it.</li>
+  <li>Nothing is uploaded. There is no NowCaption server: the site is a set of fixed files, and the page’s only
+    requests are to fetch files (see <a href="#others">Who else is involved</a>).</li>
+  <li>You can check this yourself: once a language has been downloaded, disconnect the device from the network
+    and captions carry on working. The browser’s developer tools (Network) show every request the page makes.</li>
+</ul>
+
+<h2>Captions and the transcript</h2>
+<p>The captions and the transcript exist only in the page’s memory: in this tab and in any caption window it
+opens (Float, Second screen). They are gone when the tab is closed or reloaded, or when you press Clear. They
+are kept only if you keep them: <b>Copy</b> puts the transcript on the clipboard, and <b>Save as text</b> saves
+a <code>.txt</code> file on the device. Where that copy goes is then up to you.</p>
+
+<h2>What the browser keeps on this device</h2>
+<ul>
+  <li><b>Settings and word fixes</b>, in the browser’s local storage under the key <code>nowcaption-web</code>:
+    the display settings, the word fixes list (Words), the chosen language, whether to caption the room or the
+    computer’s sound, and which microphone was chosen (as the browser’s own identifier for it, which means
+    nothing outside this site). The word fixes are the only text you type that is kept.</li>
+  <li><b>Speech models</b>, in the browser’s Cache Storage, one cache per language
+    (<code>nowcaption-model-…</code>), about 120 to 130 MB each, so that each language downloads only once.</li>
+  <li><b>The site’s own files</b> (the page, the speech engine, the font, the icons and the list of languages),
+    in Cache Storage (<code>nowcaption-shell-…</code>), kept by the site’s service worker so that the page opens
+    and works offline.</li>
+</ul>
+<p>Nothing else is stored: no cookies, no other databases. As with any website, the browser’s history and
+cache also note the visit, under the browser’s own settings.</p>
+<p><b>To delete it:</b> a single language’s model can be removed in <b>Display → Language → Remove</b>. To delete
+everything, use the browser’s settings for this site (the icon to the left of the address) and delete the
+site’s data. If you installed it as an app, uninstalling it in Chrome or Edge offers to delete its data too.</p>
+
+<h2>Permissions</h2>
+<p>The page uses each of these only when you use the feature that needs it. For the first three the browser
+asks you first.</p>
+<ul>
+  <li><b>Microphone</b>: when you press Start with “People in the room”, until you press Stop. Once it is
+    allowed, the browser also gives the page the names of the microphones, for the Microphone menu.</li>
+  <li><b>Screen or tab sharing</b>: when you press Start with “Sound on this computer”, in the browser’s own
+    dialog, where you choose what to share. The browser’s sharing always includes a picture; the page stops the
+    picture at once and uses only the sound, until you press Stop or the browser’s Stop sharing.</li>
+  <li><b>Window management</b> (Chrome and Edge): when you press Second screen, the browser asks once whether the
+    site may manage windows on all your displays. It is used only to open the caption window on the other
+    screen; if you say no, the window opens on the same screen, to be dragged across.</li>
+  <li><b>Pop-ups</b>: Second screen, and Float in browsers without Picture-in-Picture, open a caption window;
+    the browser may ask you to allow pop-ups for the site.</li>
+  <li><b>Keeping the screen awake</b>: while captions run, the page asks the browser to keep the screen on, so
+    that it does not go dark during a talk. Browsers do not ask about this one; switch it off in
+    <b>Display → Keep the screen awake</b>. It ends when captions stop.</li>
+  <li><b>Full screen, Float, Copy and Install</b>: only when you press them.</li>
+</ul>
+<p>On a first visit the page also reads the browser’s preferred languages, to point out yours among the
+languages on offer. That stays on the device too.</p>
+
+<h2 id="others">Who else is involved</h2>
+<p>Two companies serve files to the browser. Neither receives audio, captions, transcripts, the word list or
+settings, and the browser sends no cookies to either.</p>
+<ul>
+  <li><b>GitHub Pages</b> (GitHub, Inc.) hosts the site. Opening the page fetches its files from GitHub, which
+    sees what any website sees: the visitor’s IP address, the browser’s standard request headers (such as its
+    user agent and preferred languages) and the files requested. On each
+    visit the page checks whether its files have changed, so that updates arrive. See the
+    <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub
+    General Privacy Statement</a>.</li>
+  <li><b>Hugging Face</b> (Hugging Face, Inc.) hosts the speech models. The first time a language is chosen, the
+    browser downloads its files from <code>huggingface.co</code>, which passes the larger files to its own
+    download network, at an address under <code>hf.co</code>. Hugging Face sees the same: the IP address, the standard
+    request headers, the files requested, and that the request came from web.nowcaption.co.uk. With each download the page also sends one request
+    (HEAD) for the models’ <code>config.json</code>, which is how Hugging Face counts downloads; it carries no
+    cookies, no referrer and nothing about you. Later visits use the copy on the device and do not contact
+    Hugging Face. See the <a href="https://huggingface.co/privacy">Hugging Face Privacy Policy</a>.</li>
+</ul>
+<p>Both companies are based in the United States, and their servers may be outside the UK. GitHub Pages gives
+site owners no visitor logs or statistics; Hugging Face shows the models’ owner a download count, a number with
+nothing about who downloaded.</p>
+<p>There is nothing else: no analytics, tracking or adverts, and no fonts, scripts or styles from other sites
+(the font, Atkinson Hyperlegible Next, is served by the site itself). Links to other sites, such as the
+source code or the licences, open them only when you click them.</p>
+
+<h2>For IT teams</h2>
+<p>Checked on 11 December 2026 by recording every request the page, its workers and its service worker made in
+Chromium while it captioned. These were the only addresses contacted:</p>
+<ul class="hosts">
+  <li><code>web.nowcaption.co.uk</code>: the site (GitHub Pages), on every visit.</li>
+  <li><code>huggingface.co</code> and Hugging Face’s download network under <code>hf.co</code> (in this check
+    <code>us.aws.cdn.hf.co</code>; Hugging Face may use other addresses under <code>hf.co</code>): the speech models, the
+    first time each language is chosen.</li>
+</ul>
+<p>With the network disconnected afterwards, the page opened and captioned from the copies on the device. The
+models are about 120 to 130 MB per language; where downloads are restricted, allowing these addresses is all
+that is needed.</p>
+
+<h2>Personal data</h2>
+<p>NowCaption Web has no accounts and collects no personal data. Nothing about the people speaking, or the
+people using it, reaches us, the makers of NowCaption Web: not the audio, the captions, the settings, nor
+visitors’ IP addresses. So there is nothing held by us to access, correct or delete. What is on the device is
+under the control of its user (or their organisation) and can be deleted as described above; captions and
+transcripts that are saved are the user’s own, under their own policies.</p>
+
+<h2>Open source</h2>
+<p>All of the site’s code is public, so every statement here can be checked:
+<a href="https://github.com/Techlm77/nowcaption-web">github.com/Techlm77/nowcaption-web</a> (MIT licence).
+The speech models are at
+<a href="https://huggingface.co/Techlm77/nowcaption-models">huggingface.co/Techlm77/nowcaption-models</a>.
+The licences of the engine, the models and the font are in
+<a href="https://github.com/Techlm77/nowcaption-web/blob/main/THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES</a>.</p>
+
+<h2>Questions and changes</h2>
+<p>Please open an issue at
+<a href="https://github.com/Techlm77/nowcaption-web/issues">github.com/Techlm77/nowcaption-web/issues</a>.
+If what the site does changes, this page changes with it, and the date at the top says when; earlier versions
+are in the repository’s history.</p>
+</main>
+
+<footer class="doc-foot">NowCaption Web · <a href="./">Open the captions</a></footer>
+</body>
+</html>

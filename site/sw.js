@@ -1,9 +1,10 @@
 // NowCaption Web: keeps the page and the speech engine on this computer, so it opens and works
 // without a connection. The model files are kept by the engine worker in their own cache.
-const SHELL = 'nowcaption-shell-v5';
+const SHELL = 'nowcaption-shell-v6';
 const FILES = ['./', 'index.html', 'app.css', 'js/i18n.js', 'js/dom.js', 'js/settings.js', 'js/sizing.js', 'js/panels.js', 'js/wordfixes.js', 'js/trace.js', 'js/languages.js', 'js/engine.js', 'js/captions.js', 'js/sources.js', 'js/session.js', 'js/windows.js', 'js/keys.js', 'js/install.js', 'js/main.js', 'words.js', 'steady.js', 'captioner.js', 'engine-worker.js', 'capture-worklet.js',
   'models/catalogue.json',
   'manifest.webmanifest', 'fonts/atkinson-next-latin.woff2', 'fonts/atkinson-next-latin-ext.woff2', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
+  'privacy.html', 'privacy.css',
   'engine/sherpa-onnx-wasm-nowcaption.js', 'engine/sherpa-onnx-wasm-nowcaption.wasm',
   'engine/sherpa-onnx-asr.js', 'engine/sherpa-onnx-punct.js'];
 
@@ -25,7 +26,10 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== location.origin || model) return;
   // no-cache: ask the server every time (a 304 costs nothing), so a new version shows on the next load
   e.respondWith(fetch(e.request, {cache: 'no-cache'}).then(r => {
-    if (r.ok) caches.open(SHELL).then(c => c.put(e.request, r.clone()));
+    if (r.ok) {
+      const copy = r.clone();  // before the page reads the body: a clone made later fails ("body already used")
+      caches.open(SHELL).then(c => c.put(e.request, copy));
+    }
     return r;
   }).catch(() => caches.match(e.request, {ignoreSearch: true})));
 });

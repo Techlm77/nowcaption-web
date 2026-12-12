@@ -1,0 +1,54 @@
+/* NowCaption Web: the privacy page (privacy.html), on app.css's colours and font */
+body.doc {
+  display: block;
+  height: auto;
+  min-height: 100%;
+  overflow: auto;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.doc .bar { position: sticky; top: 0; }
+.doc .bar .brand { color: inherit; text-decoration: none; }
+.doc .bar .back { margin-left: auto; color: var(--ui-accent); font-weight: 700; white-space: nowrap; }
+.doc-main { max-width: 46rem; margin: 0 auto; padding: 28px 20px 64px; }
+.doc h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 4px; }
+.doc h2 { font-size: 1.3rem; line-height: 1.3; margin: 2em 0 .4em; }
+.doc p, .doc ul { margin: .6em 0; }
+.doc ul { padding-left: 1.3em; }
+.doc li { margin: .45em 0; }
+.doc a { color: var(--ui-accent); text-underline-offset: 2px; }
+.doc a:hover { color: var(--ui-text); }
+.doc code {
+  font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
+  font-size: .88em;
+  background: var(--ui-raised-2);
+  border: 1px solid var(--ui-line);
+  border-radius: 5px;
+  padding: 0 5px;
+  overflow-wrap: anywhere;
+}
+.doc .updated { color: var(--ui-dim); margin: 0 0 24px; }
+.doc .summary {
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-line);
+  border-left: 4px solid var(--ui-accent);
+  border-radius: 10px;
+  padding: 14px 20px;
+}
+.doc .summary h2 { margin: 0 0 .3em; font-size: 1rem; color: var(--ui-dim); }
+.doc .summary p { margin: 0; }
+.doc .hosts { list-style: none; padding: 0; }
+.doc .hosts li { background: var(--ui-raised); border: 1px solid var(--ui-line); border-radius: 8px; padding: 8px 14px; }
+.doc-foot { max-width: 46rem; margin: 0 auto; padding: 18px 20px 40px; border-top: 1px solid var(--ui-line); color: var(--ui-dim); font-size: 15px; }
+@media (max-width: 560px) {
+  body.doc { font-size: 16px; }
+  .doc h1 { font-size: 1.7rem; }
+  .doc-main { padding: 20px 16px 48px; }
+  .doc .bar .brand-name { display: none; }
+}
+@media print {
+  body.doc { background: #fff; color: #000; }
+  .doc .bar { position: static; background: #fff; }
+  .doc .summary, .doc .hosts li, .doc code { background: none; }
+  .doc a { color: #000; }
+}

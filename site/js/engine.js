@@ -68,6 +68,7 @@ function onEngineMessage(m) {
 // the download once people speak. Start waits, greyed out with the progress, until it is ready.
 function prepareLanguage() {
   if (engineState === 'ready' || engineState === 'loading') return;
+  if (!running && !starting) setStartButtons(t('Preparing…'), true);  // greyed out at once, before the first progress
   engineReady().catch(() => { /* shown by the status message */ });
 }
 
