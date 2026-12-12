@@ -40,6 +40,7 @@ if (typeof settings.textSize !== 'number') settings.textSize = 4;
 applySettings();
 showSettings();
 watchCaptions(els.captionBox);
+checkSideways();  // a phone held sideways: captions only (windows.js)
 renderWords();
 chooseSource(settings.source === 'share' ? 'share' : 'mic');
 listMics();
@@ -63,6 +64,7 @@ function showTexts() {
   listMics();
   if (els.message.hidden) setStatus(running ? listeningText() : t('Ready'));
   if (running) els.stateText.textContent = listeningText();
+  if (soundKeeper && soundKeeper.paused) showSoundPaused(true);
   if (lastEngineStatus) onEngineMessage(lastEngineStatus);
   if (!els.transcriptPanel.hidden) renderTranscript();
   document.documentElement.style.visibility = '';

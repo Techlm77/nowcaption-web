@@ -9,14 +9,60 @@ async function toggleFull() {
     else await document.documentElement.requestFullscreen({navigationUI: 'hide'});
   } catch (e) { setStatus(t('Full screen is not allowed here.')); }
 }
-document.addEventListener('fullscreenchange', () => {
-  const full = !!document.fullscreenElement;
+// The full view: in full screen, or on a phone held sideways (below)
+function showFull() {
+  const real = !!document.fullscreenElement, full = real || sideways;
+  const was = els.body.classList.contains('full');
   els.body.classList.toggle('full', full);
-  els.fullBtn.setAttribute('aria-pressed', String(full));
-  els.fullBtn.querySelector('span').textContent = full ? t('Exit full screen') : t('Full screen');
-  if (full) togglePanel(null, false);
-});
+  els.body.classList.toggle('sideways', sideways);
+  els.fullBtn.setAttribute('aria-pressed', String(real));
+  els.fullBtn.querySelector('span').textContent = real ? t('Exit full screen') : t('Full screen');
+  if (full && !was) togglePanel(null, false);
+  if (!full) els.body.classList.remove('show-bar', 'idle-cursor');
+}
+document.addEventListener('fullscreenchange', showFull);
 els.fullBtn.addEventListener('click', toggleFull);
+
+// ---- a phone held sideways: only the captions, as in full screen; upright again, back to normal -----
+// Decided by the device (device.js: a touch screen under 600 pixels on its shorter side), so a tablet or a
+// wide, short window stays as it is. A tap on the captions shows the bar for a few seconds; in it, Full
+// screen also hides the browser's own bar where the browser can (Chrome on Android; not Safari on iPhone).
+let sideways = false, sidewaysHinted = false, hintTimer = null;
+function checkSideways() {
+  const device = Device.read(window);
+  const now = Device.phoneSideways(device);
+  if (now === sideways) return;
+  sideways = now;
+  if (Device.isPhone(device)) els.fullBtn.hidden = !(now && document.fullscreenEnabled);
+  if (!now && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  showFull();
+  if (!now) $('sidewaysHint').classList.remove('show');
+  hintSideways();
+}
+// Once a visit, when the captions are on screen sideways (turned while captioning, or Start pressed sideways)
+function hintSideways() {
+  if (!sideways || sidewaysHinted || !els.welcome.hidden || !els.langStep.hidden) return;
+  sidewaysHinted = true;
+  const hint = $('sidewaysHint');
+  hint.classList.add('show');
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => hint.classList.remove('show'), 4000);
+}
+if (screen.orientation) screen.orientation.addEventListener('change', checkSideways);
+window.addEventListener('orientationchange', checkSideways);  // Safari before 16.4
+window.addEventListener('resize', checkSideways);
+
+function showBarAWhile() {
+  els.body.classList.add('show-bar');
+  clearTimeout(barTimer);
+  barTimer = setTimeout(() => els.body.classList.remove('show-bar'), 4000);
+}
+els.stage.addEventListener('click', (e) => {
+  if (!sideways || e.target.closest('button, a, input, select, label, .panel')) return;
+  if (els.body.classList.contains('show-bar')) els.body.classList.remove('show-bar');
+  else showBarAWhile();
+});
+els.bar.addEventListener('click', () => { if (sideways) showBarAWhile(); });  // still in use: stays a while longer
 
 let barTimer = null, cursorTimer = null;
 document.addEventListener('mousemove', (e) => {

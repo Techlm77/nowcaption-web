@@ -159,7 +159,7 @@ button.primary[disabled] { opacity: .55; cursor: default; filter: none; }
 /* ---- the welcome card (before captioning) ---- */
 .welcome {
   position: absolute; inset: 0;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: safe center;
   gap: 14px; padding: 24px; text-align: center;
   background: var(--ui-bg); color: var(--ui-text);
   overflow: auto;
@@ -188,6 +188,34 @@ button.big { font-size: 19px; padding: 14px 34px; border-radius: 12px; margin-to
 .note:empty { display: none; }
 .message { margin: 0; color: var(--ui-danger); max-width: 40em; line-height: 1.45; font-weight: 600; }
 .message.plain { color: var(--ui-text); }
+/* ---- sound of a tab or the computer (sources.js): where it cannot be shared, the choice is greyed and says
+   why; chosen, a tip says which switch to turn on in the browser's share window; Try again after a share
+   without sound ---- */
+.source[aria-disabled="true"] { background: transparent; border-style: dashed; cursor: default; }
+.source[aria-disabled="true"]:hover { border-color: var(--ui-line); }
+.source[aria-disabled="true"] svg, .source[aria-disabled="true"] .source-title { color: var(--ui-dim); }
+.share-tip {
+  width: 100%; max-width: 614px; padding: 12px 16px; border-radius: 12px; text-align: left; line-height: 1.45;
+  background: var(--ui-raised); border: 1px solid var(--ui-line); color: var(--ui-dim);
+}
+.share-tip p { margin: 0 0 4px; }
+.share-tip ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.share-tip li { color: var(--ui-text); }
+.share-tip b { white-space: nowrap; }
+.share-tip.again { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+/* while the share window is open it covers the middle of the page: the tip waits below it, alone */
+body.picking .welcome .privacy, body.picking .welcome .note { visibility: hidden; }
+body.picking .share-tip {
+  position: fixed; z-index: 9; left: 50%; bottom: 48px; transform: translateX(-50%); width: min(614px, calc(100vw - 32px));
+  background: var(--ui-raised-2); border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent), 0 12px 32px rgba(0, 0, 0, .5);
+}
+button.again {
+  display: none; background: transparent; color: var(--ui-accent); border: 2px solid var(--ui-accent);
+  border-radius: 10px; padding: 8px 18px; font-weight: 700;
+}
+button.again:hover { background: #102033; }
+.message.retry:not([hidden]) + button.again { display: block; }
+@media (max-width: 720px) { .share-tip { max-width: 420px; } }
 .progress { display: grid; gap: 6px; justify-items: center; }
 .progress-track { width: min(420px, 80vw); height: 8px; border-radius: 4px; background: var(--ui-raised-2); overflow: hidden; }
 .progress-fill { height: 100%; width: 0; background: var(--ui-accent); transition: width .15s linear; }
@@ -297,6 +325,27 @@ body.full .bar {
 }
 body.full.show-bar .bar { transform: none; }
 body.full.idle-cursor { cursor: none; }
+/* a phone held sideways (windows.js): the same, with room for the notch and the home bar; a tap shows the bar */
+body.sideways .captions {
+  padding: max(10px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right))
+           max(12px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
+}
+body.sideways .welcome { justify-content: flex-start; padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
+body.sideways .bar { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+body.sideways .panel { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+#sidewaysHint { top: max(14px, env(safe-area-inset-top)); z-index: 6; width: max-content; max-width: calc(100vw - 32px); text-align: center; }
+
+/* ---- the sound was interrupted (a call, another app) and the browser resumes it only in a tap ---- */
+.sound-note {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3;
+  display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100% - 32px);
+  padding: 14px 22px; border-radius: 14px; border: 2px solid var(--ui-accent);
+  background: var(--ui-raised); color: var(--ui-text); font-size: 18px; font-weight: 700; text-align: left; line-height: 1.35;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
+}
+.sound-note svg { width: 26px; height: 26px; color: var(--ui-accent); }
+/* kept languages: the browser was not willing to keep them for good (engine.js keepModels) */
+#langsEmpty:not([hidden]) ~ #keepNote { display: none; }
 
 /* ---- the floating caption window (Document Picture-in-Picture, or a pop-up in Firefox) ---- */
 body.pip { display: block; background: var(--cap-bg); }

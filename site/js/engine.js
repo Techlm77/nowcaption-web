@@ -32,6 +32,7 @@ function onEngineMessage(m) {
     lastEngineStatus = m;
     const name = langName(m.lang);
     if (m.state === 'need-download') {
+      neededDownload = true;  // not in the cache (a model read from it also sends progress)
       els.placeholderNote.textContent = t('The first start in {language} downloads its speech model ({size}) once. After that it works offline.', {language: name, size: mb(m.bytes)});
       if (downloadedLangs.delete(m.lang)) renderLanguages();
     } else if (m.state === 'loading') {
@@ -44,6 +45,7 @@ function onEngineMessage(m) {
         : t('{language} (no punctuation) · runs on this device', {language: name});
       setStatus(running ? listeningText() : t('Ready'));
       if (!downloadedLangs.has(m.lang)) { downloadedLangs.add(m.lang); renderLanguages(); }
+      if (neededDownload) { neededDownload = false; keepModels(); }  // a model was just downloaded: keep it
       engineWaiters.forEach(f => f.resolve());
       engineWaiters = [];
       if (!running && !starting) setStartButtons();
@@ -78,6 +80,25 @@ function prepareLanguage() {
   if (engineState === 'ready' || engineState === 'loading') return;
   if (!running && !starting) setStartButtons(t('Preparing…'), true);  // greyed out at once, before the first progress
   engineReady().catch(() => { /* shown by the status message */ });
+}
+
+// ---- keeping the models: a browser may clear a site's storage when the device runs short of space, but not
+// once the site's storage is persistent. Asked when a model has downloaded or captions start, once a visit
+// (Chrome and Safari decide by themselves, Firefox asks the person). Granted: nothing shows. Refused: one
+// line under the languages in Display settings.
+let neededDownload = false, keepAsked = false, keepRefused = false;
+async function keepModels() {
+  const storage = navigator.storage;
+  if (!storage || !storage.persist || !downloadedLangs.size) return;
+  try {
+    const kept = storage.persisted ? await storage.persisted() : false;
+    if (kept) keepRefused = false;
+    else if (!keepAsked) {
+      keepAsked = true;
+      keepRefused = !(await storage.persist());
+    }
+    $('keepNote').hidden = !keepRefused;
+  } catch (e) { /* not in this browser: nothing to say */ }
 }
 
 function engineReady() {

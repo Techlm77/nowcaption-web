@@ -22,7 +22,8 @@ function fitCaptions(box) {
   if (w <= 0 || h <= 0) return;
   const lh = 1.22;
   const small = view.matchMedia('(pointer: coarse)').matches ? 22 : 14;
-  const screenH = (view.screen && view.screen.height) || view.innerHeight;
+  const device = Device.read(view);  // a phone: its longer side, so turning it sideways keeps the size (device.js)
+  const screenH = (Device.isPhone(device) && Device.longSide(device)) || (view.screen && view.screen.height) || view.innerHeight;
   let size = screenH * (SIZE_SHARE[settings.textSize] || 0.05);
   size = Math.min(size, h / ((settings.fill ? 2 : settings.lines) * lh));  // two lines (or the chosen ones) fit
   size = Math.min(size, w / (12 * LETTER_EM));                             // about twelve letters a line at least

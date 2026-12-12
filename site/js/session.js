@@ -5,6 +5,7 @@
 // ---- start and stop -------------------------------------------------------------------------------
 let running = false, starting = false;
 let sound = null, audioCtx = null, captureNode = null, sourceName = '';  // the microphone's or the shared tab's name, if given
+let soundKeeper = null;  // resumes audioCtx after an interruption (device.js; below)
 
 function listeningText() {
   const mic = settings.source === 'mic';
@@ -23,7 +24,8 @@ async function start() {
     if (trace) trace.soundAt = performance.now();
     const track = sound.getAudioTracks()[0];
     sourceName = track.label || '';
-    track.addEventListener('ended', () => stop(t('The shared sound has ended.')));
+    // ended while a phone had the page out of sight: the microphone is taken again once it is back (below)
+    track.addEventListener('ended', () => { if (!hiddenWhileListening) stop(t('The shared sound has ended.')); });
     if (settings.source === 'mic') listMics();
     if (engineState !== 'ready') setStatus(t('Loading the {language} speech model…', {language: langName()}));
     await engineReady();
@@ -38,9 +40,12 @@ async function start() {
     els.stateText.textContent = listeningText();
     setStatus(listeningText());
     keepAwake(settings.awake);
+    soundKeeper.check();  // the sound may not start without a tap yet (Safari): then it asks for one
+    hintSideways();       // a phone held sideways: how to reach the buttons (windows.js)
+    keepModels();
   } catch (e) {
     closeAudio();
-    showMessage(e instanceof UserError ? e.message : t('Could not start: {error}', {error: e.message || e}), e instanceof UserError);
+    showMessage(e instanceof UserError ? e.message : t('Could not start: {error}', {error: e.message || e}), e instanceof UserError, e instanceof UserError && e.retry);
   } finally {
     starting = false;
     setStartButtons();
@@ -78,10 +83,11 @@ async function openAudio(stream) {
   source.connect(captureNode);
   captureNode.connect(mute);
   mute.connect(audioCtx.destination);
-  if (audioCtx.state === 'suspended') await audioCtx.resume();
+  soundKeeper = new Device.SoundKeeper(audioCtx, {visible: () => document.visibilityState === 'visible', onPaused: showSoundPaused});
 }
 
 function closeAudio() {
+  if (soundKeeper) { soundKeeper.stop(); soundKeeper = null; }
   if (captureNode) { captureNode.port.onmessage = null; captureNode.disconnect(); captureNode = null; }
   if (audioCtx) { audioCtx.close(); audioCtx = null; }
   if (sound) { sound.getTracks().forEach(t => t.stop()); sound = null; }
@@ -113,12 +119,14 @@ function meter(level) {
 
 function setStatus(text) { els.statusText.textContent = text; }
 
-function showMessage(text, plain) {
+function showMessage(text, plain, retry) {  // retry: Try again under it (sources.js)
   els.langStep.hidden = true;
   els.welcome.hidden = false;
   els.message.hidden = false;
   els.message.classList.toggle('plain', !!plain);
+  els.message.classList.toggle('retry', !!retry);
   els.message.textContent = text;
+  if (retry) document.getElementById('retryBtn').focus();  // in sight, below a long card
   els.progress.hidden = true;
   setStatus(plain ? t('Not started') : t('Something went wrong'));
 }
@@ -148,3 +156,22 @@ document.addEventListener('visibilitychange', () => {
   if (hiddenWhileListening && running && !starting) { stop(); start(); }
   hiddenWhileListening = false;
 });
+
+// ---- sound that comes back after an interruption ---------------------------------------------------
+// A call, Siri, another app or the screen locking stops the page's sound (Safari on iPhone and iPad; Chrome
+// on Android in the background). Back in front, it is resumed; if the browser allows that only in a tap,
+// the captions say so, and the next tap or key anywhere resumes it. Never after Stop (closeAudio ends it).
+const checkSound = () => { if (soundKeeper && running && !starting) soundKeeper.check(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkSound(); });
+window.addEventListener('pageshow', checkSound);
+window.addEventListener('focus', checkSound);
+for (const type of ['touchend', 'click', 'keydown'])
+  document.addEventListener(type, () => { if (soundKeeper && running) soundKeeper.tap(); }, {capture: true, passive: true});
+
+function showSoundPaused(paused) {
+  const text = coarse ? t('The sound is paused. Tap to carry on.') : t('The sound is paused. Click to carry on.');
+  $('soundNoteText').textContent = text;
+  $('soundNote').hidden = !paused;
+  if (paused) setStatus(text);
+  else if (running && els.message.hidden) setStatus(listeningText());
+}
