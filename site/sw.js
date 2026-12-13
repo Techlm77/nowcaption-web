@@ -1,6 +1,6 @@
 // NowCaption Web: keeps the page and the speech engine on this computer, so it opens and works
 // without a connection. The model files are kept by the engine worker in their own cache.
-const SHELL = 'nowcaption-shell-v13';
+const SHELL = 'nowcaption-shell-v14';
 const FILES = ['./', 'index.html', 'app.css', 'js/i18n.js', 'js/dom.js', 'js/settings.js', 'js/sizing.js', 'js/panels.js', 'js/wordfixes.js', 'js/trace.js', 'js/languages.js', 'js/engine.js', 'js/captions.js', 'js/sources.js', 'js/session.js', 'js/windows.js', 'js/keys.js', 'js/install.js', 'js/main.js', 'words.js', 'steady.js', 'captioner.js', 'engine-worker.js', 'capture-worklet.js',
   'models/catalogue.json',
   // the interface's words in each language (js/i18n.js fetches the visitor's)
