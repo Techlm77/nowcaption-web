@@ -15,14 +15,15 @@
 }
 
 :root {
-  --ui-bg: #0b0e12;
-  --ui-raised: #141920;
-  --ui-raised-2: #1b222b;
-  --ui-line: #252d38;
-  --ui-text: #e9edf2;
-  --ui-dim: #9ba5b2;
-  --ui-accent: #3d9bff;
-  --ui-accent-text: #03111f;
+  --ui-bg: #0b0810;
+  --ui-raised: #16111c;
+  --ui-raised-2: #1e1726;
+  --ui-line: #2e2538;
+  --ui-text: #ece6f0;
+  --ui-dim: #a59cb0;
+  --ui-accent: #ff5c8a;   /* nowcaption.co.uk's pink; the logo runs from #500070 to #d01030 */
+  --ui-accent-text: #1c0510;
+  --ui-accent-fill: linear-gradient(120deg, #7a1a9c, #d01030);   /* the primary button, as on nowcaption.co.uk */
   --ui-danger: #ff5f5f;
   --ui-live: #34d17a;
   --ui-font: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Noto Sans", sans-serif;
@@ -69,8 +70,8 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 svg .fill { fill: currentColor; stroke: none; }
 
 button.primary {
-  background: var(--ui-accent);
-  color: var(--ui-accent-text);
+  background: var(--ui-accent-fill);
+  color: #fff;
   border: 0;
   border-radius: 10px;
   padding: 9px 18px;
@@ -172,8 +173,8 @@ button.primary[disabled] { opacity: .55; cursor: default; filter: none; }
   padding: 18px 18px 16px; border-radius: 14px;
   background: var(--ui-raised); border: 2px solid var(--ui-line); color: var(--ui-text);
 }
-.source:hover { border-color: #3a4554; }
-.source[aria-checked="true"] { border-color: var(--ui-accent); background: #102033; }
+.source:hover { border-color: #4a3c56; }
+.source[aria-checked="true"] { border-color: var(--ui-accent); background: #2a1222; }
 .source svg { width: 28px; height: 28px; color: var(--ui-accent); margin-bottom: 4px; }
 .source-title { font-size: 17px; font-weight: 700; }
 .source-text { color: var(--ui-dim); line-height: 1.4; }
@@ -213,7 +214,7 @@ button.again {
   display: none; background: transparent; color: var(--ui-accent); border: 2px solid var(--ui-accent);
   border-radius: 10px; padding: 8px 18px; font-weight: 700;
 }
-button.again:hover { background: #102033; }
+button.again:hover { background: #2a1222; }
 .message.retry:not([hidden]) + button.again { display: block; }
 @media (max-width: 720px) { .share-tip { max-width: 420px; } }
 .progress { display: grid; gap: 6px; justify-items: center; }
@@ -238,8 +239,8 @@ button.again:hover { background: #102033; }
   padding: 14px 16px; border-radius: 12px; min-height: 92px;
   background: var(--ui-raised); border: 2px solid var(--ui-line); color: var(--ui-text);
 }
-.lang-tile:hover { border-color: #3a4554; }
-.lang-tile[aria-current="true"] { border-color: var(--ui-accent); background: #102033; }
+.lang-tile:hover { border-color: #4a3c56; }
+.lang-tile[aria-current="true"] { border-color: var(--ui-accent); background: #2a1222; }
 .lang-tile .native { font-size: 21px; font-weight: 700; line-height: 1.2; }
 .lang-tile .english { color: var(--ui-dim); font-size: 14px; }
 .lang-tile .english:empty { display: none; }
@@ -354,7 +355,7 @@ body.pip .waiting { font-size: 18px; }
 /* the second-screen window: a hint that fades away, nothing else */
 .screen-hint {
   position: fixed; top: 14px; left: 50%; transform: translateX(-50%); margin: 0;
-  padding: 8px 16px; border-radius: 999px; background: rgba(20, 25, 32, .88); color: #e9edf2;
+  padding: 8px 16px; border-radius: 999px; background: rgba(22, 17, 28, .88); color: #ece6f0;
   font: 15px var(--ui-font); opacity: 0; transition: opacity .4s; pointer-events: none;
 }
 .screen-hint.show { opacity: 1; }
