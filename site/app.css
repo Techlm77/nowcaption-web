@@ -146,8 +146,8 @@ button.primary[disabled] { opacity: .55; cursor: default; filter: none; }
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
-/* as large as fits: the chosen lines fill the height, but never more than about 36 letters a line
-   (television captions are 32 to 42), so a wide screen does not make lines too long to follow */
+/* as large as fits: the chosen lines fill the height, but never more than about 36 letters a line,
+   so a wide screen does not make lines too long to follow */
 
 .caption-inner { flex: none; }
 .cap-probe {  /* one line of caption lettering, measured by sizing.js */
