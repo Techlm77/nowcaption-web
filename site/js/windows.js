@@ -163,7 +163,7 @@ async function toggleFloat() {
 }
 els.floatBtn.addEventListener('click', () => toggleFloat().catch(e => setStatus(t('Could not float the captions: {error}', {error: e.message}))));
 
-// Second screen: a captions-only window for a projector or a TV; Chrome and Edge open it on the other screen.
+// Second screen: a captions-only window for a projector or another display; Chrome and Edge open it on the other screen.
 let screenWindow = null, screenHintTimer = null;
 async function toggleSecondScreen() {
   if (screenWindow && !screenWindow.closed) { screenWindow.close(); return; }

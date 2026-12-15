@@ -106,7 +106,7 @@ els.clearBtn.addEventListener('click', () => {
   renderTranscript();
 });
 
-// ---- subtitles: Save as subtitles, SubRip (.srt) or WebVTT (.vtt) -------------------------------------
+// ---- subtitles: Save as subtitle file, SubRip (.srt) or WebVTT (.vtt) -------------------------------------
 // The finished lines, and the words not final yet, timed from when captions started (sessionStart), so they
 // line up with a recording started at the same moment. subtitles.js splits and times them.
 // A line's time is when its first words showed, 0.4 to 0.8 s after they were spoken (test/e2e.mjs with
