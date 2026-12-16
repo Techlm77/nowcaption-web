@@ -20,10 +20,10 @@ const Subtitles = (() => {
   // the text's words: each Chinese character a word of its own, anything else up to a space
   const TOKEN = new RegExp(`(\\s*)([${CJK}]|[^\\s${CJK}]+)`, 'gu');
   // marks that stay with the word before ("好。", French "Bonjour !") and after ("「你", "« Oui")
-  const CLOSES = /^[.,!?;:%)\]}…’”»、。，．！？：；）］｝〉》」』】〕〗〙〛〞〟]/u;
+  const CLOSES = /^[.,!?;:%)\]}…’”»、。，．！？：；）］｝〉》」』】〕〗〙〛〞〟،؛؟]/u;
   const OPENS = /^[(\[{‘“«¿¡（［｛〈《「『【〔〖〘〚〝]+$/u;
-  const SENTENCE_END = /[.?!…。？！]['"’”»」』）)]*$/u;
-  const CLAUSE_END = /[,;:，；：、—–]['"’”»」』）)]*$/u;
+  const SENTENCE_END = /[.?!…。？！؟]['"’”»」』）)]*$/u;  // ؟ ، ؛: Persian's ? , ;
+  const CLAUSE_END = /[,;:，；：、—–،؛]['"’”»」』）)]*$/u;
 
   // cols: columns a row, 2 rows a cue (a Chinese character is two columns: 16 a row); speak: columns a
   // second as people speak (a long line's later cues start at this pace); read: columns a second as people

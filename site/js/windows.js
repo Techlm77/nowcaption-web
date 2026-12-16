@@ -121,6 +121,7 @@ function mirrorCaption(c) {
     m.growing.textContent = c.growing;
     setGaps(m.live, m.growing, c);  // no spaces between the parts of Chinese
     m.text.lang = els.captionText.lang;
+    Direction.apply(m.text, els.captionText.dir === 'rtl');  // right to left as the main captions (renderCaption)
   }
 }
 

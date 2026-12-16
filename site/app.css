@@ -35,7 +35,7 @@
   --cap-lines: 3;
   --cap-lh: 1.22;
   --cap-weight: 600;
-  --cap-align: left;
+  --cap-align: start;        /* left, or right for captions that read right to left */
   --cap-transform: none;
   --cap-older: .6;           /* opacity of older lines (1: not dimmed) */
   --cap-bg: #000;
@@ -265,7 +265,8 @@ button.link { background: none; border: 0; color: var(--ui-accent); padding: 0 0
 .panel button.close { border: 0; background: transparent; font-size: 24px; line-height: 1; padding: 0 6px; color: var(--ui-dim); }
 .panel button.quiet { background: transparent; }
 .transcript { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; display: grid; gap: 10px; align-content: start; }
-.transcript li { display: grid; grid-template-columns: auto 1fr; gap: 12px; line-height: 1.45; }
+.transcript li { display: grid; grid-template-columns: auto 1fr; gap: 12px; line-height: 1.45;
+  text-align: start; }  /* each line lines up at its own start (Firefox's li would pass its parent's left down) */
 .transcript time { color: var(--ui-dim); font-variant-numeric: tabular-nums; font-size: 13px; padding-top: 2px; }
 .transcript li.pending span { color: var(--ui-dim); }
 .empty { color: var(--ui-dim); margin: 0; }

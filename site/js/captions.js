@@ -28,6 +28,9 @@ function setGaps(liveSpan, growingSpan, c) {
 
 function renderCaption(c) {
   caption = c;
+  // Persian (any passage with more right-to-left letters than left-to-right ones) reads and lines up from the
+  // right, an English word or a number in it too; every other passage exactly as before (direction.js)
+  Direction.apply(els.captionText, Direction.rightToLeft(c.settled + c.live + c.growing));
   els.capSettled.textContent = tailText(c.settled);
   els.capSettled.classList.toggle('older', !!(c.live || c.growing));  // after Stop nothing is newer: no dimming
   els.capLive.textContent = c.live;
@@ -49,6 +52,7 @@ function transcriptItem(time, text, pending) {
   when.textContent = time ? clock(time) : t('now');
   const s = document.createElement('span');
   s.textContent = text;
+  Direction.apply(s, Direction.rightToLeft(text));  // each line in its own direction
   li.append(when, s);
   return li;
 }

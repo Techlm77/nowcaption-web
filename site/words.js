@@ -9,6 +9,8 @@
 const CJK = '぀-ヿ㐀-䶿一-鿿豈-﫿\u{20000}-\u{3134f}';  // kana and Han
 const CJK_OPEN = '（［｛〈《「『【〔〖〘〚〝';
 const CJK_CLOSE = '、。，．！？：；）］｝〉》」』】〕〗〙〛〞〟';
+// Persian (and Arabic) comma, semicolon and question mark: they end a clause or sentence as , ; ? do.
+const ARABIC_MARKS = '،؛؟';
 const ASCII_OPEN = '(\\[{', ASCII_CLOSE = '.,!?;:)\\]}%';
 // Where a word ends inside text with no space: before a character or opening mark (not straight after an
 // opening mark), and after a character or closing mark (not before a closing mark). It depends only on the
@@ -61,4 +63,4 @@ function unspaced(text) {
   return text.split('\n').map(line => joined(line.split(/\s+/).filter(Boolean))).join('\n');
 }
 
-if (typeof module !== 'undefined') module.exports = {CJK, CJK_OPEN, CJK_CLOSE, spaced, hasCjk, units, gap, joined, unspaced, lastChar, firstChar};
+if (typeof module !== 'undefined') module.exports = {CJK, CJK_OPEN, CJK_CLOSE, ARABIC_MARKS, spaced, hasCjk, units, gap, joined, unspaced, lastChar, firstChar};

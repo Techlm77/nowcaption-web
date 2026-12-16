@@ -1,6 +1,6 @@
 {
  "catalogue": 1,
- "updated": "2026-12-13",
+ "updated": "2026-12-15",
  "base": "https://huggingface.co/Techlm77/nowcaption-models/resolve/main/",
  "languages": [
   {
@@ -578,6 +578,52 @@
    ],
    "licence": "CC-BY-4.0",
    "readme": "italian-v4/README.txt"
+  },
+  {
+   "code": "fa",
+   "name": "Persian",
+   "native": "فارسی",
+   "id": "nowcaption-fa-v1",
+   "cache": "nowcaption-model-fa-e399014cdbe6",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/persian-v1/encoder.int8.onnx",
+    "decoder": "/models/persian-v1/decoder.int8.onnx",
+    "joiner": "/models/persian-v1/joiner.int8.onnx",
+    "tokens": "/models/persian-v1/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129146767,
+   "files": [
+    {
+     "path": "persian-v1/encoder.int8.onnx",
+     "size": 123731682,
+     "sha256": "15306334d7ffe2623e142fc69b6c95bc0b3f2a0318d3ef2a2625196515cb500c",
+     "fs": "/models/persian-v1/encoder.int8.onnx"
+    },
+    {
+     "path": "persian-v1/decoder.int8.onnx",
+     "size": 3981473,
+     "sha256": "976c670a31e676993ee3a34442512314c4495877dc55d99d95b99c3871fdda80",
+     "fs": "/models/persian-v1/decoder.int8.onnx"
+    },
+    {
+     "path": "persian-v1/joiner.int8.onnx",
+     "size": 1421351,
+     "sha256": "63d66ab99421fca514b76b69f27215fe03d405624307ec01e52b83cc6af8b803",
+     "fs": "/models/persian-v1/joiner.int8.onnx"
+    },
+    {
+     "path": "persian-v1/tokens.txt",
+     "size": 12261,
+     "sha256": "2d49c7a6a27c3d17edd45c850b966f07738ea64e547b9b91c35f9c0ba8dd9ab9",
+     "fs": "/models/persian-v1/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "persian-v1/README.txt"
   },
   {
    "code": "pl",

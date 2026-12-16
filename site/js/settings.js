@@ -16,7 +16,7 @@ function saveSettings() {
 function applySettings(doc = document) {
   const root = doc.documentElement, set = (k, v) => root.style.setProperty(k, v);
   set('--cap-weight', settings.bold ? 800 : 600);
-  set('--cap-align', settings.centre ? 'center' : 'left');
+  set('--cap-align', settings.centre ? 'center' : 'start');  // start: the left, the right for right-to-left captions
   set('--cap-transform', settings.upper ? 'uppercase' : 'none');
   set('--cap-older', settings.dim ? .6 : 1);
   set('--cap-font', settings.font === 'system' ? 'var(--sys-font)' : 'var(--ui-font)');

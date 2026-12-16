@@ -124,10 +124,10 @@ function showLanguageStep(show) {
 }
 
 // The heading says "Choose a language" in each language in turn, fading from one to the next, in the
-// tiles' order (A to Z by English name: Chinese, Croatian, Czech, Danish, Dutch, English, ...).
+// tiles' order (A to Z by English name: Chinese, Croatian, Czech, Danish, Dutch, English, ..., Italian, Persian, ...).
 const CHOOSE = [['zh-Hans', '选择语言'], ['hr', 'Odaberite jezik'], ['cs', 'Vyberte jazyk'], ['da', 'Vælg sprog'],
   ['nl', 'Kies een taal'], ['en', 'Choose a language'], ['fi', 'Valitse kieli'], ['fr', 'Choisissez une langue'], ['de', 'Sprache auswählen'],
-  ['el', 'Επιλέξτε γλώσσα'], ['hu', 'Válasszon nyelvet'], ['it', 'Seleziona una lingua'], ['pl', 'Wybierz język'],
+  ['el', 'Επιλέξτε γλώσσα'], ['hu', 'Válasszon nyelvet'], ['it', 'Seleziona una lingua'], ['fa', 'زبان را انتخاب کنید'], ['pl', 'Wybierz język'],
   ['pt', 'Selecione um idioma'], ['ro', 'Selectați limba'], ['ru', 'Выберите язык'], ['sk', 'Vyberte jazyk'], ['es', 'Elige un idioma'],
   ['sv', 'Välj språk'], ['uk', 'Виберіть мову']];
 let titleTimer = null, titleAt = 0, titleBusy = false;
@@ -142,6 +142,7 @@ async function nextTitle(span) {
     titleAt = (titleAt + 1) % CHOOSE.length;
     span.lang = CHOOSE[titleAt][0];
     span.textContent = CHOOSE[titleAt][1];
+    Direction.apply(span, Direction.rightToLeft(span.textContent));  // Persian's reads from the right
     await span.animate([{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}], ease).finished;
   } catch (e) { /* the page went away mid-fade */ }
   titleBusy = false;

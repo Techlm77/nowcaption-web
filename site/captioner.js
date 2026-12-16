@@ -55,10 +55,10 @@ const STALL_ARM_S = 3.0;
 const STALL_EVERY_S = 10.0;
 // A model that writes its own punctuation often ends a sentence only once it hears the next one begin:
 // after a pause, the full stop or question mark came first in the next line in 30 of 39 German and 15 of
-// 39 Spanish test sentences. It goes back to the end of the line it belongs to.
-const LATE_MARKS = new RegExp('^\\s*([.?!,;:…»)' + CJK_CLOSE + ']+)(?=\\s|$)', 'u');
+// 39 Spanish test sentences. It goes back to the end of the line it belongs to (Persian's ، ؛ ؟ too).
+const LATE_MARKS = new RegExp('^\\s*([.?!,;:…»)' + CJK_CLOSE + ARABIC_MARKS + ']+)(?=\\s|$)', 'u');
 // The end of a phrase in Chinese, where a line too long goes on in the next (see lineCut).
-const PHRASE_END = new RegExp('[.,?!;:…' + CJK_CLOSE + '] ', 'gu');
+const PHRASE_END = new RegExp('[.,?!;:…' + CJK_CLOSE + ARABIC_MARKS + '] ', 'gu');
 // Opening question and exclamation marks that the model wrote straight after the word or mark before
 // them (Spanish ",¿cierto?"): a space goes in front of them. It only adds a space in front of a mark
 // already there, so text read earlier stays the start of the text read later.
