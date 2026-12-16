@@ -171,6 +171,7 @@ async function changeLanguage(code) {
   settings.lang = code;
   saveSettings();
   renderLanguages();
+  renderProfanity();  // its note: whether this language has a list
   if (worker) {
     const old = worker;
     worker = null;

@@ -10,6 +10,7 @@
 //               {type:'audio', samples, rate}       an audio block (tests: in order with the messages below)
 //               {type:'fixes', list} | {type:'clear'} | {type:'finish'} | {type:'sync', id} (answered as is,
 //                                                  with unstuck: times a fresh stream took over (tests))
+//               {type:'profanity', mode}           the profanity filter: 'off', 'mask', 'hide' or 'remove'
 // Messages out: {type:'status', state, lang, ...}  state: 'need-download' (bytes) | 'loading' |
 //                                                  'ready' (loadMs, punctuation) | 'error' (message)
 //               {type:'progress', loaded, total}
@@ -30,7 +31,7 @@ const CATALOGUE = 'models/catalogue.json';
 const CACHE_PREFIX = 'nowcaption-model-';  // + language code + '-' + a hash of its files (catalogue "cache")
 const DONE_KEY = 'model-files/complete';   // written last: the language's files are all in its cache
 
-importScripts('words.js', 'steady.js', 'captioner.js');
+importScripts('words.js', 'steady.js', 'profanity.js', 'captioner.js');
 
 let ready = null;          // Promise of the loaded engine
 let captioner = null;
@@ -38,6 +39,7 @@ let resampler = null;
 let busyMs = 0, audioS = 0, statsAt = 0;
 let fixes = [];            // the user's word list, applied when the captioner exists
 let langCode = 'en';
+let profanityMode = 'off'; // the profanity filter's mode, applied with this language's list (useProfanity)
 
 const post = (msg, transfer) => self.postMessage(msg, transfer || []);
 
@@ -223,8 +225,38 @@ async function load(code, download) {
     (line) => post({type: 'line', time: line.time, text: line.text}),
     {cased: lang.cased, rewrites: beam});
   captioner.setFixes(fixes);
+  await useProfanity();
   post({type: 'status', state: 'ready', lang: lang.code, loadMs: Math.round(performance.now() - t0), punctuation: !!punct});
   return engine;
+}
+
+// ---- the profanity filter: this language's list (profanity/, this site's own files), in the mode chosen ----
+const profanityFiles = new Map();  // file name -> Promise of its text
+function profanityFile(name) {
+  if (!profanityFiles.has(name)) {
+    profanityFiles.set(name, fetch('profanity/' + name).then(r => {
+      if (!r.ok) throw new Error('profanity/' + name + ': ' + r.status);
+      return r.text();
+    }));
+  }
+  return profanityFiles.get(name);
+}
+let profanityAsked = 0;
+// The filter for this worker's language in the mode chosen now, handed to the captioner (the newest asked for
+// wins). Without the list (offline before it was ever kept, say) nothing is filtered.
+async function useProfanity() {
+  const mine = ++profanityAsked, mode = profanityMode;
+  let filter = Profanity.OFF;
+  if (mode !== 'off' && Profanity.LANGUAGES.includes(langCode)) {
+    try {
+      const [list, left] = await Promise.all([profanityFile(langCode + '.txt'), profanityFile('left-out.txt')]);
+      filter = new Profanity.Filter(list, mode, Profanity.leftOutFor(left, langCode));
+    } catch (e) {
+      profanityFiles.clear();  // asked for again next time
+      console.warn('profanity filter unavailable', e);
+    }
+  }
+  if (mine === profanityAsked && captioner) captioner.setProfanity(filter);
 }
 
 // ---- resampling to 16 kHz -------------------------------------------------------------------------
@@ -321,6 +353,9 @@ self.onmessage = async (e) => {
     } else if (msg.type === 'fixes') {
       fixes = msg.list || [];
       if (captioner) captioner.setFixes(fixes);
+    } else if (msg.type === 'profanity') {
+      profanityMode = Profanity.MODES.includes(msg.mode) ? msg.mode : 'off';
+      if (captioner) await useProfanity();
     } else if (msg.type === 'clear') {
       if (captioner) captioner.clear();
     } else if (msg.type === 'finish') {

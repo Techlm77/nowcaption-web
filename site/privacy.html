@@ -59,14 +59,14 @@ a <code>.txt</code> file on the device. Where that copy goes is then up to you.<
 <h2>What the browser keeps on this device</h2>
 <ul>
   <li><b>Settings and word fixes</b>, in the browser’s local storage under the key <code>nowcaption-web</code>:
-    the display settings, the word fixes list (Words), the chosen language, whether to caption the room or the
-    computer’s sound, and which microphone was chosen (as the browser’s own identifier for it, which means
-    nothing outside this site). The word fixes are the only text you type that is kept.</li>
+    the display settings, the word fixes list and the profanity filter’s choice (Words), the chosen language,
+    whether to caption the room or the computer’s sound, and which microphone was chosen (as the browser’s own
+    identifier for it, which means nothing outside this site). The word fixes are the only text you type that is kept.</li>
   <li><b>Speech models</b>, in the browser’s Cache Storage, one cache per language
     (<code>nowcaption-model-…</code>), about 120 to 130 MB each, so that each language downloads only once.</li>
-  <li><b>The site’s own files</b> (the page, the speech engine, the font, the icons and the list of languages),
-    in Cache Storage (<code>nowcaption-shell-…</code>), kept by the site’s service worker so that the page opens
-    and works offline.</li>
+  <li><b>The site’s own files</b> (the page, the speech engine, the font, the icons, the list of languages and
+    the profanity filter’s lists of words), in Cache Storage (<code>nowcaption-shell-…</code>), kept by the
+    site’s service worker so that the page opens and works offline.</li>
 </ul>
 <p>Nothing else is stored: no cookies, no other databases. As with any website, the browser’s history and
 cache also note the visit, under the browser’s own settings.</p>

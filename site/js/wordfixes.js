@@ -1,4 +1,4 @@
-// NowCaption Web: the user's word list (Words panel).
+// NowCaption Web: the user's word list (Words panel), and the profanity filter under it.
 // One of the page's scripts (index.html loads them in order; they share one global scope).
 'use strict';
 
@@ -82,6 +82,19 @@ function importError(e, file) {
     default: return t('“{file}” is not a word list.', {file}) + ' ' + help;
   }
 }
+
+// ---- the profanity filter: off, mask, hide or remove; the engine worker filters with its language's list ----
+// (profanity.js). A note says when the language spoken has none, so nothing is filtered.
+function renderProfanity() {
+  els.profanitySelect.value = settings.profanity;
+  els.profanityNote.hidden = settings.profanity === 'off' || Profanity.LANGUAGES.includes(settings.lang);
+}
+els.profanitySelect.addEventListener('change', () => {
+  settings.profanity = Profanity.MODES.includes(els.profanitySelect.value) ? els.profanitySelect.value : 'off';
+  saveSettings();
+  renderProfanity();
+  if (worker) worker.postMessage({type: 'profanity', mode: settings.profanity});
+});
 
 function wordsFileMessage(text, error = false) {
   els.wordsFileMsg.textContent = text;

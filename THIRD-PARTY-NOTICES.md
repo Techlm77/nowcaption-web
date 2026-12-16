@@ -41,3 +41,11 @@ compiled to WebAssembly (one thread, SIMD), with these libraries inside it:
 | Font | By | Licence |
 |---|---|---|
 | [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) (`fonts/`), served from this site | the Atkinson Hyperlegible Next Project Authors, for the Braille Institute of America | SIL Open Font License 1.1 ([text](licenses/atkinson-hyperlegible-next-OFL.txt)) |
+
+## Profanity filter lists
+
+| Lists | By | Licence |
+|---|---|---|
+| The word lists in `profanity/` (one per language, unchanged): the [List of Dirty, Naughty, Obscene, and Otherwise Bad Words](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) (commit 5faf2ba) | Shutterstock and its contributors | CC BY 4.0 |
+
+`profanity/left-out.txt`, everyday words the filter never hides, is NowCaption Web's own.

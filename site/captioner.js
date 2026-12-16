@@ -13,8 +13,11 @@
 //   - a beam search (Chinese) can change words it has already given: its text is held steady (steady.js);
 //   - a word the model repeats on one 80 ms frame is dropped (tokens.py);
 //   - two people talking at once: when the model is left following the voice that stopped, a fresh stream
-//     decodes the last 3 s again and takes over (unstick: the app's two-voices fix, after 1.2.7).
-// Needs words.js and steady.js loaded first (importScripts in the worker; require in Node).
+//     decodes the last 3 s again and takes over (unstick: the app's two-voices fix, after 1.2.7);
+//   - the profanity filter (profanity.js) comes last, after the word fixes: on the passage each update shows,
+//     as one text, and on each line as it is finished, as the app's Captioner applies it.
+// Needs words.js and steady.js loaded first (importScripts in the worker; require in Node); the profanity
+// filter is handed in (setProfanity).
 'use strict';
 
 if (typeof module !== 'undefined' && typeof SteadyText === 'undefined') {  // Node (tests)
@@ -97,7 +100,7 @@ function joinTokens(tokens, times) {
 // ("NVIDIA") wherever the model hears it right. Applied to the raw words (heard) and, after
 // punctuation, to the punctuated words (spelled), keeping their marks: "nvidia's." -> "Nvidia's.".
 // Words are of any script ("año", "кот"), and Chinese a character at a time (units, words.js).
-const EDGE_MARKS = '.,?!;:"\'()[]¿¡…“”‘’«»-' + CJK_OPEN + CJK_CLOSE;
+const EDGE_MARKS = '.,?!;:"\'()[]¿¡…“”‘’«»-' + CJK_OPEN + CJK_CLOSE + '،؛؟';
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const wordsOf = (s) => String(s || '').trim().split(/\s+/).filter(Boolean);
 const phrase = (text) => new RegExp("(?<![\\p{L}\\p{N}_'])" + units(text).map(escapeRe).join('\\s+') + "(?![\\p{L}\\p{N}_'])", 'gu');
@@ -223,6 +226,7 @@ class Captioner {
     this.cased = !!options.cased;
     this.steady = options.rewrites ? new SteadyText() : null;
     this.fixes = new WordFixes();
+    this.profanity = null;  // the profanity filter (a Profanity.Filter), or null for none
     // seconds of sound watched; when a fresh stream last took over (see unstick). Kept by clear(), as in the app.
     this.clock = 0;
     this.lastUnstick = -STALL_EVERY_S;
@@ -237,6 +241,13 @@ class Captioner {
     this.fixes = new WordFixes(list || []);
     this.liveKey = null;
     if (this.partial.trim() || this.count > this.settled) this.update();
+  }
+
+  // A new profanity filter (another mode): the passage on screen shows it at once; lines already finished
+  // stay as they were.
+  setProfanity(filter) {
+    this.profanity = filter && filter.active ? filter : null;
+    if (this.shownOut.length || this.partial.trim() || this.count > this.settled) this.update();
   }
 
   spell(text) {
@@ -512,7 +523,8 @@ class Captioner {
       this.settled++;
       this.liveKey = null;
       this.liveInput = null;
-      if (this.onLine) this.onLine({time: line.time, text: this.shownOut[this.shownOut.length - 1]});
+      const out = this.shownOut[this.shownOut.length - 1];
+      if (this.onLine) this.onLine({time: line.time, text: this.profanity ? this.profanity.apply(out) : out});
     }
     if (this.shown.length > DISPLAY_LINES) {
       this.shown.splice(0, this.shown.length - DISPLAY_LINES);
@@ -580,12 +592,14 @@ class Captioner {
     for (const t of this.shownOut.slice(Math.max(0, oldest - (this.settled - this.shownOut.length)))) {
       if (t) settled = settled ? settled + gap(settled, t) + t : t;
     }
-    // As people read them: Chinese without spaces. gaps: what goes between settled and the live words
-    // (or the words being spoken, if no line is live), and between the live words and the words being
-    // spoken: a space, nothing inside Chinese, '' where one side is empty.
-    const out = {settled, live: show(liveWords), growing: show(spokenWords)};
+    // As people read them: Chinese without spaces, and through the profanity filter as one passage. gaps: what
+    // goes between settled and the live words (or the words being spoken, if no line is live), and between the
+    // live words and the words being spoken: a space, nothing inside Chinese, '' where one side is empty.
+    let parts = [settled, show(liveWords), show(spokenWords)];
+    if (this.profanity) parts = this.profanity.applyParts(parts);
+    const out = {settled: parts[0], live: parts[1], growing: parts[2]};
     const next = out.live || out.growing;
-    out.gaps = [settled && next ? gap(settled, next) : '', out.live && out.growing ? gap(out.live, out.growing) : ''];
+    out.gaps = [out.settled && next ? gap(out.settled, next) : '', out.live && out.growing ? gap(out.live, out.growing) : ''];
     // since: when the live passage began (its oldest live line's time, or the words being spoken's), so a
     // transcript saved before it is final can still be timed (the page's subtitles)
     const firstLive = this.recent[this.settled - this.first];

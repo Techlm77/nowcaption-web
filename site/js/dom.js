@@ -21,6 +21,7 @@ const els = {
   wordsPanel: $('wordsPanel'), wordForm: $('wordForm'), heardInput: $('heardInput'), writeInput: $('writeInput'),
   wordList: $('wordList'), wordsEmpty: $('wordsEmpty'),
   wordsExportBtn: $('wordsExportBtn'), wordsImportBtn: $('wordsImportBtn'), wordsFile: $('wordsFile'), wordsFileMsg: $('wordsFileMsg'),
+  profanitySelect: $('profanitySelect'), profanityNote: $('profanityNote'),
   settingsPanel: $('settingsPanel'), fillInput: $('fillInput'), sizeInput: $('sizeInput'), sizeOut: $('sizeOut'),
   linesInput: $('linesInput'), linesOut: $('linesOut'), themeChoices: $('themeChoices'), fontChoices: $('fontChoices'),
   boldInput: $('boldInput'), centreInput: $('centreInput'), upperInput: $('upperInput'), dimInput: $('dimInput'),

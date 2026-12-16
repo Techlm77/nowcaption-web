@@ -23,6 +23,7 @@ function startWorker() {
   w.onmessage = (e) => { if (w === worker || e.data.type === 'line') onEngineMessage(e.data); };
   w.onerror = (e) => { if (w === worker) showMessage(t('The speech engine stopped: {error}', {error: e.message || t('unknown error')})); };
   w.postMessage({type: 'fixes', list: settings.fixes});
+  w.postMessage({type: 'profanity', mode: settings.profanity});
   w.postMessage({type: 'init', lang: settings.lang, download: false});  // loads at once if downloaded before
 }
 

@@ -148,6 +148,17 @@
     <p class="hint small" data-i18n>Share one list across computers: Export saves it as a file, Import adds the fixes from one.
       A text file with one fix per line works too: <i>jo anne → Joanne</i>, or just <i>NVIDIA</i>.</p>
     <p class="file-message" id="wordsFileMsg" role="status" hidden></p>
+    <fieldset class="field">
+      <legend id="profanityLabel" data-i18n>Profanity filter</legend>
+      <div class="mic-choice"><select id="profanitySelect" aria-labelledby="profanityLabel">
+        <option value="off" data-i18n>Off</option>
+        <option value="mask" data-i18n>Mask, keeping the first letter (f***)</option>
+        <option value="hide" data-i18n>Hide (****)</option>
+        <option value="remove" data-i18n>Remove</option>
+      </select></div>
+      <p class="hint small" data-i18n>Filters words from a list for the language spoken, wherever the captions go: on screen, in the transcript, and in copied and saved text and subtitle files.</p>
+      <p class="hint small" id="profanityNote" hidden data-i18n>There is no list of words for this language, so nothing is filtered.</p>
+    </fieldset>
   </aside>
 
   <aside id="settingsPanel" class="panel" aria-label="Display settings" data-i18n-attr="aria-label" hidden>
@@ -220,6 +231,7 @@
 <script src="js/dom.js" defer></script>
 <script src="js/device.js" defer></script>
 <script src="js/direction.js" defer></script>
+<script src="profanity.js" defer></script>
 <script src="js/settings.js" defer></script>
 <script src="js/sizing.js" defer></script>
 <script src="js/panels.js" defer></script>

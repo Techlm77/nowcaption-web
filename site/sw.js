@@ -1,6 +1,6 @@
 // NowCaption Web: keeps the page and the speech engine on this computer, so it opens and works
 // without a connection. The model files are kept by the engine worker in their own cache.
-const SHELL = 'nowcaption-shell-v19';
+const SHELL = 'nowcaption-shell-v20';
 const FILES = ['./', 'index.html', 'app.css', 'js/i18n.js', 'js/dom.js', 'js/settings.js', 'js/sizing.js', 'js/panels.js', 'js/wordfixes.js', 'js/trace.js', 'js/languages.js', 'js/engine.js', 'js/captions.js', 'js/sources.js', 'js/session.js', 'js/windows.js', 'js/keys.js', 'js/install.js', 'js/main.js', 'words.js', 'steady.js', 'captioner.js', 'engine-worker.js', 'capture-worklet.js',
   'models/catalogue.json',
   // the interface's words in each language (js/i18n.js fetches the visitor's)
@@ -9,6 +9,9 @@ const FILES = ['./', 'index.html', 'app.css', 'js/i18n.js', 'js/dom.js', 'js/set
   'privacy.html', 'privacy.css',
   'js/subtitles.js', 'js/wordlist-files.js',
   'js/device.js', 'js/direction.js',
+  // the profanity filter and its lists (the engine worker fetches the language's when the filter is on)
+  'profanity.js', 'profanity/left-out.txt',
+  ...['cs', 'da', 'de', 'en', 'es', 'fa', 'fi', 'fr', 'hu', 'it', 'nl', 'pl', 'pt', 'ru', 'sv'].map(c => 'profanity/' + c + '.txt'),
   'engine/sherpa-onnx-wasm-nowcaption.js', 'engine/sherpa-onnx-wasm-nowcaption.wasm',
   'engine/sherpa-onnx-asr.js', 'engine/sherpa-onnx-punct.js'];
 

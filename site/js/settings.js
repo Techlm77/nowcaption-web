@@ -5,10 +5,12 @@
 // ---- settings -------------------------------------------------------------------------------------
 const DEFAULTS = {textSize: 4, fill: true, lines: 3, theme: 'dark', font: 'legible', bold: false, centre: false,
                   upper: false, dim: true, awake: true, source: 'mic', micId: '', fixes: [], lang: 'en',
-                  uiLang: ''};  // uiLang: the interface language chosen here ('': the browser's, i18n.js)
+                  uiLang: '',     // the interface language chosen here ('': the browser's, i18n.js)
+                  profanity: 'off'};  // the profanity filter: 'off', 'mask', 'hide' or 'remove' (profanity.js)
 const settings = Object.assign({}, DEFAULTS);
 try { Object.assign(settings, JSON.parse(localStorage.getItem('nowcaption-web') || '{}')); } catch (e) { /* none */ }
 if (!Array.isArray(settings.fixes)) settings.fixes = [];
+if (!Profanity.MODES.includes(settings.profanity)) settings.profanity = 'off';
 function saveSettings() {
   try { localStorage.setItem('nowcaption-web', JSON.stringify(settings)); } catch (e) { /* private window */ }
 }

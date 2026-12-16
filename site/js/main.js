@@ -42,6 +42,7 @@ showSettings();
 watchCaptions(els.captionBox);
 checkSideways();  // a phone held sideways: captions only (windows.js)
 renderWords();
+renderProfanity();
 chooseSource(settings.source === 'share' ? 'share' : 'mic');
 listMics();
 startWorker();
@@ -60,6 +61,7 @@ function showTexts() {
   if (!els.startBtn.disabled) setStartButtons();
   showSettings();
   renderWords();
+  renderProfanity();
   renderLanguages();
   listMics();
   if (els.message.hidden) setStatus(running ? listeningText() : t('Ready'));
