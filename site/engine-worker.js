@@ -223,7 +223,7 @@ async function load(code, download) {
   captioner = new Captioner(engine, punct,
     (p) => post({type: 'caption', settled: p.settled, live: p.live, growing: p.growing, gaps: p.gaps, since: p.since}),
     (line) => post({type: 'line', time: line.time, text: line.text}),
-    {cased: lang.cased, rewrites: beam});
+    {cased: lang.cased, rewrites: beam, tight: tight(lang.code)});  // Japanese: "10月1日", not "10 月 1 日"
   captioner.setFixes(fixes);
   await useProfanity();
   post({type: 'status', state: 'ready', lang: lang.code, loadMs: Math.round(performance.now() - t0), punctuation: !!punct});

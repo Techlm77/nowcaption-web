@@ -22,6 +22,10 @@ const BOUNDARY_AT = new RegExp(BOUNDARY_SRC, 'uy');  // sticky: a boundary at la
 const CJK_CHAR = new RegExp(`[${CJK}]`, 'u');
 const CJK_FIRST = new RegExp(`^[${CJK}]`, 'u');
 const LATIN_FIRST = /^[A-Za-z0-9]/;  // letters and digits (words.py _LATIN)
+// Languages written with no space either side of Latin letters and digits: Japanese runs them on with its
+// own characters ("10月1日", "Tシャツ", "OKです"), where Chinese keeps one ("看 YouTube 视频"). (words.py TIGHT)
+const TIGHT = new Set(['ja']);
+function tight(language) { return TIGHT.has(language); }
 
 // text with a space between each Chinese character (or kana) and the word next to it, so that splitting
 // at spaces gives one word per character
@@ -40,27 +44,29 @@ function lastChar(s) {
 function firstChar(s) { return s ? String.fromCodePoint(s.codePointAt(0)) : ''; }
 
 // What goes between word a and word b as people read them: nothing where Chinese runs on, a space
-// between a Chinese character and a Latin letter or digit ("看 YouTube 视频"), and between other words.
-function gap(a, b) {
+// between a Chinese character and a Latin letter or digit ("看 YouTube 视频") unless tight (Japanese:
+// "10月1日"), and between other words.
+function gap(a, b, tight = false) {
   const x = lastChar(a), y = firstChar(b);
   BOUNDARY_AT.lastIndex = x.length;
   if (!BOUNDARY_AT.test(x + y)) return ' ';
-  if ((CJK_FIRST.test(x) && LATIN_FIRST.test(y)) || (LATIN_FIRST.test(x) && CJK_FIRST.test(y))) return ' ';
+  if ((CJK_FIRST.test(x) && LATIN_FIRST.test(y)) || (LATIN_FIRST.test(x) && CJK_FIRST.test(y))) return tight ? '' : ' ';
   return '';
 }
 
-// the words as people read them: like words.join(' '), but with no space inside Chinese
-function joined(words) {
+// the words as people read them: like words.join(' '), but with no space inside Chinese (tight: nor around a
+// Latin word among Japanese, see TIGHT); units(joined(words)) gives the same words back
+function joined(words, tight = false) {
   if (!words.length) return '';
   let out = words[0];
-  for (let i = 1; i < words.length; i++) out += gap(words[i - 1], words[i]) + words[i];
+  for (let i = 1; i < words.length; i++) out += gap(words[i - 1], words[i], tight) + words[i];
   return out;
 }
 
-// text from spaced() as people read it, with its line breaks kept
-function unspaced(text) {
+// text from spaced() as people read it, with its line breaks kept (tight: see joined)
+function unspaced(text, tight = false) {
   if (!hasCjk(text)) return text;
-  return text.split('\n').map(line => joined(line.split(/\s+/).filter(Boolean))).join('\n');
+  return text.split('\n').map(line => joined(line.split(/\s+/).filter(Boolean), tight)).join('\n');
 }
 
-if (typeof module !== 'undefined') module.exports = {CJK, CJK_OPEN, CJK_CLOSE, ARABIC_MARKS, spaced, hasCjk, units, gap, joined, unspaced, lastChar, firstChar};
+if (typeof module !== 'undefined') module.exports = {CJK, CJK_OPEN, CJK_CLOSE, ARABIC_MARKS, TIGHT, tight, spaced, hasCjk, units, gap, joined, unspaced, lastChar, firstChar};

@@ -4,8 +4,8 @@
 // One of the page's scripts (index.html loads them in order; they share one global scope): everything is
 // inside Subtitles, so none of its names can clash with another script's.
 //
-// A line becomes one cue, or several where it is long: at most 2 rows of about 42 characters (Chinese 16,
-// as subtitles for Chinese are made: by characters, two columns each, no spaces added). Rows and cues break
+// A line becomes one cue, or several where it is long: at most 2 rows of about 42 characters (Chinese and
+// Japanese 16, as subtitles for them are made: by characters, two columns each, no spaces added). Rows and cues break
 // where the text does (after a full stop, then a comma) when that keeps them about even, else between words.
 // A cue starts when its line started (a long line's later cues part-way, at the pace it was spoken) and ends
 // when the next one starts: at most 7 s on screen, at least 1 s, and never over the next one (which then
@@ -30,6 +30,10 @@ const Subtitles = (() => {
   // read (how long the last cue stays)
   const LATIN = {cols: 42, speak: 15, read: 15};
   const CHINESE = {cols: 32, speak: 9, read: 14};
+  // Japanese says more characters a second (5.6 on its YouTube test, Chinese 4.7), so a long line's later cues
+  // come at its own pace. A line with kana is Japanese; Chinese has none. (The app's subtitles.py JAPANESE, KANA)
+  const JAPANESE = {cols: 32, speak: 11, read: 14};
+  const KANA = /[\u3041-\u30ff]/u;
   const DEFAULTS = {minMs: 1000, maxMs: 7000, lead: 0};
   // What a cut costs: each cue CUE (as few as can be, before anything else); a row or cue short of full,
   // by its share left empty, squared (about even rows and cues); a break between words ROW_BREAK or
@@ -122,7 +126,7 @@ const Subtitles = (() => {
     const at = (t) => Math.max(0, t - origin - o.lead);
     const planned = [];
     items.forEach((l, n) => {
-      const kind = HAS_CJK.test(l.text) ? CHINESE : LATIN;
+      const kind = HAS_CJK.test(l.text) ? (KANA.test(l.text) ? JAPANESE : CHINESE) : LATIN;
       const parts = split(l.text, kind.cols);
       const total = parts.reduce((w, p) => w + p.w, 0) || 1;
       const start = at(l.time), next = n + 1 < items.length ? at(items[n + 1].time) : Infinity;

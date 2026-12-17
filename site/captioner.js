@@ -172,10 +172,10 @@ class WordFixes {
   }
 }
 
-// Words as people read them (Chinese without spaces between characters).
-function show(words) {
+// Words as people read them (Chinese without spaces between characters; tight: Japanese, see words.js TIGHT).
+function show(words, tight = false) {
   const text = words.join(' ');
-  return hasCjk(text) ? joined(words) : text;
+  return hasCjk(text) ? joined(words, tight) : text;
 }
 
 // Sentence case for all-lower or all-upper text; mixed case is kept.
@@ -217,13 +217,15 @@ class Captioner {
   // onUpdate(passage), onLine({time, text}) for each line that leaves the live passage (final).
   // options: {cased: the model writes its own capitals and punctuation (a language pack's), so its words
   //           are shown as written; rewrites: it decodes with beam search, which can change words it has
-  //           already given, so its text is held steady (SteadyText)}
+  //           already given, so its text is held steady (SteadyText); tight: its language runs Latin words on
+  //           with its own characters (Japanese, words.js TIGHT)}
   constructor(engine, punct, onUpdate, onLine, options = {}) {
     this.engine = engine;
     this.punct = punct;
     this.onUpdate = onUpdate;
     this.onLine = onLine;
     this.cased = !!options.cased;
+    this.tight = !!options.tight;
     this.steady = options.rewrites ? new SteadyText() : null;
     this.fixes = new WordFixes();
     this.profanity = null;  // the profanity filter (a Profanity.Filter), or null for none
@@ -519,7 +521,7 @@ class Captioner {
         text = this.format(line.raw);
       }
       this.shown.push(text);
-      this.shownOut.push(unspaced(text));
+      this.shownOut.push(unspaced(text, this.tight));
       this.settled++;
       this.liveKey = null;
       this.liveInput = null;
@@ -590,16 +592,16 @@ class Captioner {
     const oldest = this.count - DISPLAY_LINES;
     let settled = '';
     for (const t of this.shownOut.slice(Math.max(0, oldest - (this.settled - this.shownOut.length)))) {
-      if (t) settled = settled ? settled + gap(settled, t) + t : t;
+      if (t) settled = settled ? settled + gap(settled, t, this.tight) + t : t;
     }
     // As people read them: Chinese without spaces, and through the profanity filter as one passage. gaps: what
     // goes between settled and the live words (or the words being spoken, if no line is live), and between the
     // live words and the words being spoken: a space, nothing inside Chinese, '' where one side is empty.
-    let parts = [settled, show(liveWords), show(spokenWords)];
+    let parts = [settled, show(liveWords, this.tight), show(spokenWords, this.tight)];
     if (this.profanity) parts = this.profanity.applyParts(parts);
     const out = {settled: parts[0], live: parts[1], growing: parts[2]};
     const next = out.live || out.growing;
-    out.gaps = [out.settled && next ? gap(out.settled, next) : '', out.live && out.growing ? gap(out.live, out.growing) : ''];
+    out.gaps = [out.settled && next ? gap(out.settled, next, this.tight) : '', out.live && out.growing ? gap(out.live, out.growing, this.tight) : ''];
     // since: when the live passage began (its oldest live line's time, or the words being spoken's), so a
     // transcript saved before it is final can still be timed (the page's subtitles)
     const firstLive = this.recent[this.settled - this.first];
