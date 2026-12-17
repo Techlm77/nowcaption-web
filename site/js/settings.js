@@ -22,6 +22,7 @@ function applySettings(doc = document) {
   set('--cap-transform', settings.upper ? 'uppercase' : 'none');
   set('--cap-older', settings.dim ? .6 : 1);
   set('--cap-font', settings.font === 'system' ? 'var(--sys-font)' : 'var(--ui-font)');
+  set('--cap-font-ja', settings.font === 'system' ? 'var(--sys-font-ja)' : 'var(--ui-font-ja)');  // Japanese captions (app.css)
   if (settings.theme === 'dark') delete root.dataset.theme; else root.dataset.theme = settings.theme;
 }
 

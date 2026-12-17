@@ -1,6 +1,6 @@
 {
  "catalogue": 1,
- "updated": "2026-12-15",
+ "updated": "2026-12-17",
  "base": "https://huggingface.co/Techlm77/nowcaption-models/resolve/main/",
  "languages": [
   {
@@ -578,6 +578,52 @@
    ],
    "licence": "CC-BY-4.0",
    "readme": "italian-v4/README.txt"
+  },
+  {
+   "code": "ja",
+   "name": "Japanese",
+   "native": "日本語",
+   "id": "nowcaption-ja-v1",
+   "cache": "nowcaption-model-ja-05a6a039ec8f",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/japanese-v1/encoder.int8.onnx",
+    "decoder": "/models/japanese-v1/decoder.int8.onnx",
+    "joiner": "/models/japanese-v1/joiner.int8.onnx",
+    "tokens": "/models/japanese-v1/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 132848634,
+   "files": [
+    {
+     "path": "japanese-v1/encoder.int8.onnx",
+     "size": 123731460,
+     "sha256": "13b487373664da1ca3b369692338b124eb117ee7890b04e585af07f21e22d793",
+     "fs": "/models/japanese-v1/encoder.int8.onnx"
+    },
+    {
+     "path": "japanese-v1/decoder.int8.onnx",
+     "size": 5807395,
+     "sha256": "40310be6026c79c57e1c660bd98edcbabab200804c45f1f2cc1600ff5f7fcae2",
+     "fs": "/models/japanese-v1/decoder.int8.onnx"
+    },
+    {
+     "path": "japanese-v1/joiner.int8.onnx",
+     "size": 3276030,
+     "sha256": "7bc4f28910f6d835d32c324db321f2f8f2c424dbc5fb7406b37d4fcc99c059f0",
+     "fs": "/models/japanese-v1/joiner.int8.onnx"
+    },
+    {
+     "path": "japanese-v1/tokens.txt",
+     "size": 33749,
+     "sha256": "f25e4875265295cb2b9870fffb2fb3026ee8f245b23d9bd257c7cc659ea4d1ad",
+     "fs": "/models/japanese-v1/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "japanese-v1/README.txt"
   },
   {
    "code": "fa",

@@ -28,9 +28,18 @@
   --ui-live: #34d17a;
   --ui-font: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Noto Sans", sans-serif;
   --sys-font: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, "Noto Sans", sans-serif;
+  /* Japanese (lang="ja": its captions, transcript, tile and heading): Japanese fonts by name, straight after the
+     first font (whose letters are only Latin ones, so English words and numbers keep it). Kanji are Chinese
+     characters drawn the Japanese way (直, 骨, 今 differ), and a browser left to choose may draw them with a
+     Chinese font. Chinese keeps lang="zh-Hans" and the browser's own Chinese fonts. */
+  --ja-fonts: "Noto Sans JP", "Noto Sans CJK JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", YuGothic,
+              Meiryo, "Source Han Sans JP";
+  --ui-font-ja: "Atkinson Hyperlegible Next", var(--ja-fonts), system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Noto Sans", sans-serif;
+  --sys-font-ja: system-ui, -apple-system, "Segoe UI", var(--ja-fonts), Roboto, Ubuntu, Cantarell, "Noto Sans", sans-serif;
 
   /* captions: app.js sets these from the display settings */
   --cap-font: var(--ui-font);
+  --cap-font-ja: var(--ui-font-ja);   /* the same choice for Japanese captions */
   --cap-size: 48px;          /* set by app.js from the caption area's size (fitCaptions) */
   --cap-lines: 3;
   --cap-lh: 1.22;
@@ -146,6 +155,10 @@ button.primary[disabled] { opacity: .55; cursor: default; filter: none; }
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
+/* Japanese: its own fonts (see --ja-fonts), and no row that starts with a small kana (ゃ, っ) or ー, as
+   Japanese is usually set (、。？！ never start a row in any case) */
+[lang|="ja"] { font-family: var(--ui-font-ja); line-break: strict; }
+.caption-text[lang|="ja"] { font-family: var(--cap-font-ja); }
 /* as large as fits: the chosen lines fill the height, but never more than about 36 letters a line,
    so a wide screen does not make lines too long to follow */
 

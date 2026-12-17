@@ -16,7 +16,8 @@ function langTitle(l) {
   const name = own.endsWith(')') && own.includes(' (') ? own.slice(0, own.indexOf(' (')) : own;
   return name + ' (' + l.native + ')';
 }
-const HTML_LANG = {zh: 'zh-Hans'};  // for the right glyphs and screen readers
+const HTML_LANG = {zh: 'zh-Hans'};  // for the right glyphs and screen readers (Japanese is 'ja' as it is: app.css
+                                    // gives [lang|="ja"] Japanese fonts, Chinese keeps the browser's own for zh-Hans)
 
 async function loadLanguages() {
   try {
@@ -53,7 +54,14 @@ function renderLanguages() {
   renderLanguageGrid();
   const current = langEntry();
   const own = current ? t(current.name) : '';
-  els.langChipName.textContent = current ? (current.native || own) + (current.native && current.native !== own ? ' · ' + own.replace(/ \(.*\)$/, '') : '') : t('English');
+  // the language's own name marked as that language (日本語 in Japanese fonts), the rest in the interface's
+  els.langChipName.textContent = current ? '' : t('English');
+  if (current) {
+    const native = document.createElement('span');
+    native.textContent = current.native || own;
+    if (current.native) native.lang = HTML_LANG[current.code] || current.code;
+    els.langChipName.append(native, current.native && current.native !== own ? ' · ' + own.replace(/ \(.*\)$/, '') : '');
+  }
   const lang = HTML_LANG[settings.lang] || settings.lang;
   els.captionText.lang = lang;
   els.transcriptList.lang = lang;
@@ -124,10 +132,11 @@ function showLanguageStep(show) {
 }
 
 // The heading says "Choose a language" in each language in turn, fading from one to the next, in the
-// tiles' order (A to Z by English name: Chinese, Croatian, Czech, Danish, Dutch, English, ..., Italian, Persian, ...).
+// tiles' order (A to Z by English name: Chinese, Croatian, Czech, Danish, Dutch, English, ..., Italian, Japanese, Persian, ...).
 const CHOOSE = [['zh-Hans', '选择语言'], ['hr', 'Odaberite jezik'], ['cs', 'Vyberte jazyk'], ['da', 'Vælg sprog'],
   ['nl', 'Kies een taal'], ['en', 'Choose a language'], ['fi', 'Valitse kieli'], ['fr', 'Choisissez une langue'], ['de', 'Sprache auswählen'],
-  ['el', 'Επιλέξτε γλώσσα'], ['hu', 'Válasszon nyelvet'], ['it', 'Seleziona una lingua'], ['fa', 'زبان را انتخاب کنید'], ['pl', 'Wybierz język'],
+  ['el', 'Επιλέξτε γλώσσα'], ['hu', 'Válasszon nyelvet'], ['it', 'Seleziona una lingua'], ['ja', '言語を選んでください'],
+  ['fa', 'زبان را انتخاب کنید'], ['pl', 'Wybierz język'],
   ['pt', 'Selecione um idioma'], ['ro', 'Selectați limba'], ['ru', 'Выберите язык'], ['sk', 'Vyberte jazyk'], ['es', 'Elige un idioma'],
   ['sv', 'Välj språk'], ['uk', 'Виберіть мову']];
 let titleTimer = null, titleAt = 0, titleBusy = false;
