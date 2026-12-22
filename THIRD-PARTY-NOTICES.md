@@ -42,6 +42,7 @@ compiled to WebAssembly (one thread, SIMD), with these libraries inside it:
 | Font | By | Licence |
 |---|---|---|
 | [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) (`fonts/`), served from this site | the Atkinson Hyperlegible Next Project Authors, for the Braille Institute of America | SIL Open Font License 1.1 ([text](licenses/atkinson-hyperlegible-next-OFL.txt)) |
+| [Noto Sans Devanagari](https://github.com/notofonts/devanagari), cut down to Devanagari and renamed NowCaption Sans Devanagari (`fonts/nowcaption-devanagari.woff2`), served from this site | the Noto Project Authors | SIL Open Font License 1.1 ([text](licenses/noto-sans-devanagari-OFL.txt)) |
 
 ## Profanity filter lists
 
