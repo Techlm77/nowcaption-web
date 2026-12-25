@@ -12,7 +12,7 @@ where each model's folder says how it was made and what it was trained on.
 |---|---|---|
 | English speech recognition, NowCaption v4 | NowCaption, fine-tuned from NVIDIA's [FastConformer streaming model](https://huggingface.co/nvidia/stt_en_fastconformer_hybrid_large_streaming_multi) (NeMo team) | CC-BY-4.0 |
 | English punctuation and capital letters | [Edge-Punct-Casing](https://github.com/frankyoujian/Edge-Punct-Casing) by frankyoujian, packaged by k2-fsa | Apache-2.0 |
-| The language packs (17 languages) | NowCaption; their sources and licences are listed in each pack's README and in the desktop app's [MODEL-LICENSES.md](https://github.com/Techlm77/NowCaption/blob/main/MODEL-LICENSES.md) | CC-BY-4.0 |
+| The language packs (one per language) | NowCaption; their sources and licences are listed in each pack's README and in the desktop app's [MODEL-LICENSES.md](https://github.com/Techlm77/NowCaption/blob/main/MODEL-LICENSES.md) | CC-BY-4.0 |
 
 ## The speech engine
 
@@ -28,6 +28,7 @@ compiled to WebAssembly (one thread, SIMD), with these libraries inside it:
 | [kaldifst](https://github.com/k2-fsa/kaldifst) | k2-fsa | Apache-2.0 ([text](licenses/kaldifst.txt)) |
 | [OpenFst](https://www.openfst.org) | Google and the OpenFst authors | Apache-2.0 ([text](licenses/openfst.txt)) |
 | [simple-sentencepiece](https://github.com/pkufool/simple-sentencepiece) | Wei Kang | Apache-2.0 ([text](licenses/simple-sentencepiece.txt)) |
+| [Darts-clone](https://github.com/s-yata/darts-clone), in simple-sentencepiece | Susumu Yata | BSD-2-Clause ([text](licenses/darts-clone.txt)) |
 | [Eigen](https://eigen.tuxfamily.org) | the Eigen authors | MPL-2.0 ([text](licenses/eigen-MPL2.txt)) |
 | [JSON for Modern C++](https://github.com/nlohmann/json) | Niels Lohmann | MIT ([text](licenses/nlohmann-json.txt)) |
 | [KISS FFT](https://github.com/mborgerding/kissfft) | Mark Borgerding | BSD-3-Clause ([text](licenses/kissfft.txt)) |
