@@ -132,10 +132,10 @@ function showLanguageStep(show) {
 }
 
 // The heading says "Choose a language" in each language in turn, fading from one to the next, in the
-// tiles' order (A to Z by English name: Chinese, Croatian, Czech, Danish, Dutch, English, ..., Italian, Japanese, Persian, ...; Hebrew between Greek and Hungarian, Turkish between Swedish and Ukrainian).
+// tiles' order (A to Z by English name: Chinese, Croatian, Czech, Danish, Dutch, English, ..., Italian, Japanese, Persian, ...; Hebrew between Greek and Hungarian, then Hindi, Turkish between Swedish and Ukrainian).
 const CHOOSE = [['zh-Hans', '选择语言'], ['hr', 'Odaberite jezik'], ['cs', 'Vyberte jazyk'], ['da', 'Vælg sprog'],
   ['nl', 'Kies een taal'], ['en', 'Choose a language'], ['fi', 'Valitse kieli'], ['fr', 'Choisissez une langue'], ['de', 'Sprache auswählen'],
-  ['el', 'Επιλέξτε γλώσσα'], ['he', 'בחרו שפה'], ['hu', 'Válasszon nyelvet'], ['it', 'Seleziona una lingua'], ['ja', '言語を選んでください'],
+  ['el', 'Επιλέξτε γλώσσα'], ['he', 'בחרו שפה'], ['hi', 'भाषा चुनें'], ['hu', 'Válasszon nyelvet'], ['it', 'Seleziona una lingua'], ['ja', '言語を選んでください'],
   ['fa', 'زبان را انتخاب کنید'], ['pl', 'Wybierz język'],
   ['pt', 'Selecione um idioma'], ['ro', 'Selectați limba'], ['ru', 'Выберите язык'], ['sk', 'Vyberte jazyk'], ['es', 'Elige un idioma'],
   ['sv', 'Välj språk'], ['tr', 'Bir dil seçin'], ['uk', 'Виберіть мову']];

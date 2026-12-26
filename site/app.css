@@ -13,6 +13,16 @@
   font-display: swap;
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
+/* Hindi (Devanagari): Noto Sans Devanagari cut down to Devanagari, the same font as the NowCaption app's
+   (its tools/make-devanagari-font.py). Debian and openSUSE install no font with Devanagari, so without it
+   Hindi would show as boxes there. The browser fetches it only when Devanagari is on the page. */
+@font-face {
+  font-family: "NowCaption Sans Devanagari";
+  src: url("fonts/nowcaption-devanagari.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CFF, U+200C-200D, U+20B9, U+25CC, U+A8E0-A8FF;
+}
 
 :root {
   --ui-bg: #0b0810;
@@ -26,8 +36,8 @@
   --ui-accent-fill: linear-gradient(120deg, #7a1a9c, #d01030);   /* the primary button, as on nowcaption.co.uk */
   --ui-danger: #ff5f5f;
   --ui-live: #34d17a;
-  --ui-font: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Noto Sans", sans-serif;
-  --sys-font: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, "Noto Sans", sans-serif;
+  --ui-font: "Atkinson Hyperlegible Next", "NowCaption Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Noto Sans", sans-serif;
+  --sys-font: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, "Noto Sans", "NowCaption Sans Devanagari", sans-serif;
   /* Japanese (lang="ja": its captions, transcript, tile and heading): Japanese fonts by name, straight after the
      first font (whose letters are only Latin ones, so English words and numbers keep it). Kanji are Chinese
      characters drawn the Japanese way (直, 骨, 今 differ), and a browser left to choose may draw them with a
