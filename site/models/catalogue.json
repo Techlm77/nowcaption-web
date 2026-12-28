@@ -1,6 +1,6 @@
 {
  "catalogue": 1,
- "updated": "2026-12-27",
+ "updated": "2026-12-28",
  "base": "https://huggingface.co/Techlm77/nowcaption-models/resolve/main/",
  "languages": [
   {
@@ -670,6 +670,52 @@
    ],
    "licence": "CC-BY-4.0",
    "readme": "hungarian-v1/README.txt"
+  },
+  {
+   "code": "id",
+   "name": "Indonesian",
+   "native": "Bahasa Indonesia",
+   "id": "nowcaption-id-v1",
+   "cache": "nowcaption-model-id-3b1ce89627fa",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/indonesian-v1/encoder.int8.onnx",
+    "decoder": "/models/indonesian-v1/decoder.int8.onnx",
+    "joiner": "/models/indonesian-v1/joiner.int8.onnx",
+    "tokens": "/models/indonesian-v1/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129144610,
+   "files": [
+    {
+     "path": "indonesian-v1/encoder.int8.onnx",
+     "size": 123731608,
+     "sha256": "a31cb7ebcd9acf0534b843e5bf275e9d51acdffcdda0800bd6f75922f55a3628",
+     "fs": "/models/indonesian-v1/encoder.int8.onnx"
+    },
+    {
+     "path": "indonesian-v1/decoder.int8.onnx",
+     "size": 3981473,
+     "sha256": "9f2a4e7b8d0fd886fa22d818e3617df2b47bd4d599f500357b61927730d67fba",
+     "fs": "/models/indonesian-v1/decoder.int8.onnx"
+    },
+    {
+     "path": "indonesian-v1/joiner.int8.onnx",
+     "size": 1421376,
+     "sha256": "efe4f3d396d62054dfa5e71c5f6d3d887007a3ac3c248e03002371d45f799d97",
+     "fs": "/models/indonesian-v1/joiner.int8.onnx"
+    },
+    {
+     "path": "indonesian-v1/tokens.txt",
+     "size": 10153,
+     "sha256": "66b98b95a95c0f53c663bd84c3e5fb7b5ae13872562402b248fbec46fd91c1f2",
+     "fs": "/models/indonesian-v1/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "indonesian-v1/README.txt"
   },
   {
    "code": "it",
