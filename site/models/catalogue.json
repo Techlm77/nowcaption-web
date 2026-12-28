@@ -111,6 +111,52 @@
    "readme": "arabic-v1/README.txt"
   },
   {
+   "code": "bg",
+   "name": "Bulgarian",
+   "native": "Български",
+   "id": "nowcaption-bg-v1",
+   "cache": "nowcaption-model-bg-647f12824984",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/bulgarian-v1/encoder.int8.onnx",
+    "decoder": "/models/bulgarian-v1/decoder.int8.onnx",
+    "joiner": "/models/bulgarian-v1/joiner.int8.onnx",
+    "tokens": "/models/bulgarian-v1/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129145808,
+   "files": [
+    {
+     "path": "bulgarian-v1/encoder.int8.onnx",
+     "size": 123731484,
+     "sha256": "12f63565274e117805cf96130ca5b8e2866d3cbafbb8c1c6d0202567613efd32",
+     "fs": "/models/bulgarian-v1/encoder.int8.onnx"
+    },
+    {
+     "path": "bulgarian-v1/decoder.int8.onnx",
+     "size": 3981473,
+     "sha256": "9715401de20dba81cb55da4adaa97b99f5dd6ed7d0b56688e30cf85e86680d66",
+     "fs": "/models/bulgarian-v1/decoder.int8.onnx"
+    },
+    {
+     "path": "bulgarian-v1/joiner.int8.onnx",
+     "size": 1421371,
+     "sha256": "bb3aa87e5bd2a8d50ab6c02599834df6f6f92723168d91ccec64dc8bed7ae03d",
+     "fs": "/models/bulgarian-v1/joiner.int8.onnx"
+    },
+    {
+     "path": "bulgarian-v1/tokens.txt",
+     "size": 11480,
+     "sha256": "a676ae5edd4853311b62469ffcacafd42a180c381fffe22694ce738522f13787",
+     "fs": "/models/bulgarian-v1/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "bulgarian-v1/README.txt"
+  },
+  {
    "code": "zh",
    "name": "Chinese (Mandarin)",
    "native": "普通话",
