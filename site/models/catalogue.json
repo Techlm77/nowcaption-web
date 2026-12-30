@@ -1360,6 +1360,52 @@
    ],
    "licence": "CC-BY-4.0",
    "readme": "ukrainian-v5/README.txt"
+  },
+  {
+   "code": "vi",
+   "name": "Vietnamese",
+   "native": "Tiếng Việt",
+   "id": "nowcaption-vi-v1",
+   "cache": "nowcaption-model-vi-62498e83f83d",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/vietnamese-v1/encoder.int8.onnx",
+    "decoder": "/models/vietnamese-v1/decoder.int8.onnx",
+    "joiner": "/models/vietnamese-v1/joiner.int8.onnx",
+    "tokens": "/models/vietnamese-v1/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129145492,
+   "files": [
+    {
+     "path": "vietnamese-v1/encoder.int8.onnx",
+     "size": 123731857,
+     "sha256": "a4a79306b56d57f5811c19f5bb0167b37a741be2f083f723a4d3677e72420531",
+     "fs": "/models/vietnamese-v1/encoder.int8.onnx"
+    },
+    {
+     "path": "vietnamese-v1/decoder.int8.onnx",
+     "size": 3981473,
+     "sha256": "0d18939fcb4e7a8984ed0fca139a47519aa32400dbefe9ac2e64a15bdcf01644",
+     "fs": "/models/vietnamese-v1/decoder.int8.onnx"
+    },
+    {
+     "path": "vietnamese-v1/joiner.int8.onnx",
+     "size": 1421378,
+     "sha256": "227903b230fcc5da2b2c3436df95568fd6ec1231ffa77788713309d8407aa90c",
+     "fs": "/models/vietnamese-v1/joiner.int8.onnx"
+    },
+    {
+     "path": "vietnamese-v1/tokens.txt",
+     "size": 10784,
+     "sha256": "b2e09f1181a6bdf4e13435c8276559e0bd0c8f0587871b6e6d107cdcc610aac6",
+     "fs": "/models/vietnamese-v1/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "vietnamese-v1/README.txt"
   }
  ]
 }

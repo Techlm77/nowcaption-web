@@ -53,6 +53,7 @@
   --cap-size: 48px;          /* set by app.js from the caption area's size (fitCaptions) */
   --cap-lines: 3;
   --cap-lh: 1.22;
+  --cap-room: 0;             /* room above the top line, in em (only Vietnamese has any, below) */
   --cap-weight: 600;
   --cap-align: start;        /* left, or right for captions that read right to left */
   --cap-transform: none;
@@ -157,7 +158,8 @@ button.primary[disabled] { opacity: .55; cursor: default; filter: none; }
   line-height: var(--cap-lh);
   letter-spacing: .005em;
   font-size: var(--cap-size);
-  max-height: var(--cap-maxh, calc(1em * var(--cap-lh) * var(--cap-lines)));
+  padding-top: calc(1em * var(--cap-room));
+  max-height: var(--cap-maxh, calc(1em * (var(--cap-lh) * var(--cap-lines) + var(--cap-room))));
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -169,6 +171,19 @@ button.primary[disabled] { opacity: .55; cursor: default; filter: none; }
    Japanese is usually set (、。？！ never start a row in any case) */
 [lang|="ja"] { font-family: var(--ui-font-ja); line-break: strict; }
 .caption-text[lang|="ja"] { font-family: var(--cap-font-ja); }
+/* Vietnamese: the Standard font order with either font choice, because Atkinson Hyperlegible Next has no
+   Vietnamese letters (ơ ư ĩ ũ, ạ ế ệ ờ ...) and a word would be drawn half in one font and half in another.
+   And room for its capitals with two marks (Ỗ Ẫ Ễ Ở, VỀ in capitals): in most fonts they rise above a 1.22
+   line (up to 0.17em in DejaVu Sans), and the top line is cut there, so MỖI would show as MÔI. Room above the
+   top line alone would show the tails of the hidden line above it (g, y, the dot of ạ), so the lines are also
+   further apart: the top line's marks then fit in the room, and the line above stays out of sight. The 1px
+   gives back the pixel sizing.js takes off the top line. sizing.js reads --cap-lh and --cap-room. */
+.caption-text[lang|="vi"] {
+  font-family: var(--sys-font);
+  --cap-lh: 1.55;
+  --cap-room: .08;
+  padding-top: calc(1em * var(--cap-room) + 1px);
+}
 /* as large as fits: the chosen lines fill the height, but never more than about 36 letters a line,
    so a wide screen does not make lines too long to follow */
 

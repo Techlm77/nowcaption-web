@@ -100,7 +100,7 @@ function captionWindow(win, extraClass) {
     '<span class="older"></span> <span></span> <span></span></div></div><p class="screen-hint"></p></section>';
   const box = doc.querySelector('.captions');
   const spans = doc.querySelectorAll('.caption-inner span');
-  const m = {win, settled: spans[0], live: spans[1], growing: spans[2], text: doc.querySelector('.caption-text'),
+  const m = {win, box, settled: spans[0], live: spans[1], growing: spans[2], text: doc.querySelector('.caption-text'),
              hint: doc.querySelector('.screen-hint')};
   mirrors.add(m);
   watchCaptions(box);
@@ -120,7 +120,10 @@ function mirrorCaption(c) {
     m.live.textContent = c.live;
     m.growing.textContent = c.growing;
     setGaps(m.live, m.growing, c);  // no spaces between the parts of Chinese
-    m.text.lang = els.captionText.lang;
+    if (m.text.lang !== els.captionText.lang) {
+      m.text.lang = els.captionText.lang;
+      fitCaptions(m.box);  // Vietnamese has its own line height (app.css, sizing.js)
+    }
     Direction.apply(m.text, els.captionText.dir === 'rtl');  // right to left as the main captions (renderCaption)
   }
 }
@@ -139,7 +142,8 @@ async function toggleFloat() {
   if (pipWindow && !pipWindow.closed) { pipWindow.close(); return; }
   const width = Math.min(1000, screen.availWidth - 40);
   const size = Math.max(14, screen.height * (SIZE_SHARE[settings.textSize] || 0.05));
-  const height = Math.round(size * 1.22 * 3 + 30);  // three lines at the chosen size; resize it for more
+  const {lh, room} = captionLines(els.captionText);
+  const height = Math.round(size * lh * 3 + size * room + 30);  // three lines at the chosen size; resize it for more
   let onTop = true, win;
   if (window.documentPictureInPicture) {
     win = await window.documentPictureInPicture.requestWindow({width, height});

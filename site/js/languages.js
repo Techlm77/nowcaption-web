@@ -63,7 +63,10 @@ function renderLanguages() {
     els.langChipName.append(native, current.native && current.native !== own ? ' · ' + own.replace(/ \(.*\)$/, '') : '');
   }
   const lang = HTML_LANG[settings.lang] || settings.lang;
-  els.captionText.lang = lang;
+  if (els.captionText.lang !== lang) {
+    els.captionText.lang = lang;
+    fitAll();  // Vietnamese has its own line height (app.css, sizing.js)
+  }
   els.transcriptList.lang = lang;
   // Display settings: the languages kept on this computer, each can be removed to free the space
   els.langList.textContent = '';
@@ -132,14 +135,14 @@ function showLanguageStep(show) {
 }
 
 // The heading says "Choose a language" in each language in turn, fading from one to the next, in the
-// tiles' order (A to Z by English name: Chinese, Croatian, Czech, Danish, Dutch, English, ..., Italian, Japanese, Persian, ...; Hebrew between Greek and Hungarian, then Hindi, Indonesian between Hungarian and Italian, Lithuanian between Japanese and Persian, Turkish between Swedish and Ukrainian).
-// Arabic and Bulgarian come last, after Ukrainian, so the round goes on to Chinese, A to Z, and the page still opens on Chinese's (index.html).
+// tiles' order (A to Z by English name: Chinese, Croatian, Czech, Danish, Dutch, English, ..., Italian, Japanese, Persian, ...; Hebrew between Greek and Hungarian, then Hindi, Indonesian between Hungarian and Italian, Lithuanian between Japanese and Persian, Turkish between Swedish and Ukrainian, then Vietnamese).
+// Arabic and Bulgarian come last, after Vietnamese, so the round goes on to Chinese, A to Z, and the page still opens on Chinese's (index.html).
 const CHOOSE = [['zh-Hans', '选择语言'], ['hr', 'Odaberite jezik'], ['cs', 'Vyberte jazyk'], ['da', 'Vælg sprog'],
   ['nl', 'Kies een taal'], ['en', 'Choose a language'], ['fi', 'Valitse kieli'], ['fr', 'Choisissez une langue'], ['de', 'Sprache auswählen'],
   ['el', 'Επιλέξτε γλώσσα'], ['he', 'בחרו שפה'], ['hi', 'भाषा चुनें'], ['hu', 'Válasszon nyelvet'], ['id', 'Pilih bahasa'], ['it', 'Seleziona una lingua'], ['ja', '言語を選んでください'],
   ['lt', 'Pasirinkite kalbą'], ['fa', 'زبان را انتخاب کنید'], ['pl', 'Wybierz język'],
   ['pt', 'Selecione um idioma'], ['ro', 'Selectați limba'], ['ru', 'Выберите язык'], ['sk', 'Vyberte jazyk'], ['es', 'Elige un idioma'],
-  ['sv', 'Välj språk'], ['tr', 'Bir dil seçin'], ['uk', 'Виберіть мову'], ['ar', 'اختر لغة'], ['bg', 'Изберете език']];
+  ['sv', 'Välj språk'], ['tr', 'Bir dil seçin'], ['uk', 'Виберіть мову'], ['vi', 'Chọn ngôn ngữ'], ['ar', 'اختر لغة'], ['bg', 'Изберете език']];
 let titleTimer = null, titleAt = 0, titleBusy = false;
 // Fade out, change the words, fade in: each step waits for the one before (Web Animations), so the new
 // words always fade in rather than appearing at once.

@@ -10,7 +10,16 @@
 const SIZE_NAMES = ['Smallest', 'Smaller', 'Small', 'Medium-small', 'Medium', 'Medium-large', 'Large', 'Larger', 'Largest'];
 const SIZE_SHARE = [0.025, 0.03, 0.035, 0.042, 0.05, 0.06, 0.07, 0.08, 0.09];  // of the screen's height
 const LETTER_EM = 0.53;  // the average letter's width, in em, of the caption lettering
+const LINE_EM = 1.22;     // the captions' line height (app.css --cap-lh)
 const fitted = new Set();
+
+// The line height of these captions and the room above their top line, in em (app.css): 1.22 and none,
+// except Vietnamese, which needs both for its capitals with two marks (Ỗ, Ẫ).
+function captionLines(text) {
+  const style = text.ownerDocument.defaultView.getComputedStyle(text);
+  return {lh: parseFloat(style.getPropertyValue('--cap-lh')) || LINE_EM,
+          room: parseFloat(style.getPropertyValue('--cap-room')) || 0};
+}
 
 function fitCaptions(box) {
   const text = box.querySelector('.caption-text');
@@ -20,12 +29,12 @@ function fitCaptions(box) {
   const w = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const h = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
   if (w <= 0 || h <= 0) return;
-  const lh = 1.22;
+  const {lh, room} = captionLines(text);
   const small = view.matchMedia('(pointer: coarse)').matches ? 22 : 14;
   const device = Device.read(view);  // a phone: its longer side, so turning it sideways keeps the size (device.js)
   const screenH = (Device.isPhone(device) && Device.longSide(device)) || (view.screen && view.screen.height) || view.innerHeight;
   let size = screenH * (SIZE_SHARE[settings.textSize] || 0.05);
-  size = Math.min(size, h / ((settings.fill ? 2 : settings.lines) * lh));  // two lines (or the chosen ones) fit
+  size = Math.min(size, (h - (room && 1)) / ((settings.fill ? 2 : settings.lines) * lh + room));  // two lines (or the chosen ones) fit
   size = Math.min(size, w / (12 * LETTER_EM));                             // about twelve letters a line at least
   size = Math.max(small, Math.min(size, 220));
   box.style.setProperty('--cap-size', size.toFixed(1) + 'px');
@@ -39,10 +48,13 @@ function fitCaptions(box) {
     probe.textContent = 'Hg';
     box.append(probe);  // beside the captions, not in them: their text stays only the captions
   }
+  probe.style.lineHeight = lh === LINE_EM ? '' : String(lh);  // Vietnamese's own line height
   const line = probe.getBoundingClientRect().height || size * lh;
-  const lines = settings.fill ? Math.max(1, Math.floor(h / line)) : settings.lines;
+  // the room above the top line, px (app.css padding-top), with the 1px that --cap-maxh takes off the top line
+  const above = room && room * parseFloat(size.toFixed(1)) + 1;
+  const lines = settings.fill ? Math.max(1, Math.floor((h - above) / line)) : settings.lines;
   box.style.setProperty('--cap-lines', lines);
-  box.style.setProperty('--cap-maxh', Math.max(line, lines * line - 1).toFixed(2) + 'px');
+  box.style.setProperty('--cap-maxh', (Math.max(line, lines * line - 1) + above).toFixed(2) + 'px');
 }
 
 function watchCaptions(box) {
