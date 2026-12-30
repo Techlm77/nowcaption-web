@@ -1,6 +1,6 @@
 {
  "catalogue": 1,
- "updated": "2026-12-28",
+ "updated": "2026-12-30",
  "base": "https://huggingface.co/Techlm77/nowcaption-models/resolve/main/",
  "languages": [
   {
@@ -854,6 +854,52 @@
    ],
    "licence": "CC-BY-4.0",
    "readme": "japanese-v1/README.txt"
+  },
+  {
+   "code": "lt",
+   "name": "Lithuanian",
+   "native": "Lietuvių",
+   "id": "nowcaption-lt-v1",
+   "cache": "nowcaption-model-lt-f65ea70349eb",
+   "cased": true,
+   "beam": 1,
+   "hotwords": null,
+   "model": {
+    "encoder": "/models/lithuanian-v1/encoder.int8.onnx",
+    "decoder": "/models/lithuanian-v1/decoder.int8.onnx",
+    "joiner": "/models/lithuanian-v1/joiner.int8.onnx",
+    "tokens": "/models/lithuanian-v1/tokens.txt"
+   },
+   "punct": null,
+   "bytes": 129143976,
+   "files": [
+    {
+     "path": "lithuanian-v1/encoder.int8.onnx",
+     "size": 123731832,
+     "sha256": "1b6ffb2969b4d71142ef223848d5b9ffb9bb8af5d48b90198d75c1a9b89c3b8c",
+     "fs": "/models/lithuanian-v1/encoder.int8.onnx"
+    },
+    {
+     "path": "lithuanian-v1/decoder.int8.onnx",
+     "size": 3981474,
+     "sha256": "3f1707cf0d27c6270630b7ca568dab1c9bf82bb80b25e157787037bfa505b61b",
+     "fs": "/models/lithuanian-v1/decoder.int8.onnx"
+    },
+    {
+     "path": "lithuanian-v1/joiner.int8.onnx",
+     "size": 1421404,
+     "sha256": "0d51f5247be247d9f07841aafe8c40ef0a9123ea380d88b079d8a63aa86f3f26",
+     "fs": "/models/lithuanian-v1/joiner.int8.onnx"
+    },
+    {
+     "path": "lithuanian-v1/tokens.txt",
+     "size": 9266,
+     "sha256": "d5dcda067980081cd178392ff61cfe73d6a98aa7d95b71c7259ce26530334dd9",
+     "fs": "/models/lithuanian-v1/tokens.txt"
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "readme": "lithuanian-v1/README.txt"
   },
   {
    "code": "fa",
