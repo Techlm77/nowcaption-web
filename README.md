@@ -16,8 +16,8 @@ above a presentation.
 
 ## What each browser can do
 
-Chrome and Edge can also install NowCaption Web as an app with its own window, float the captions
-above other windows and share a tab's or the computer's sound.
+Chrome and Edge can install NowCaption Web as an app with its own window, float the captions above
+other windows and share a tab's or the computer's sound.
 
 | Feature | Chrome / Edge | Firefox | Safari |
 |---|---|---|---|

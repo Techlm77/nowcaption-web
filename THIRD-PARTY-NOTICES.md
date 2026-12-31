@@ -39,8 +39,8 @@ compiled to WebAssembly (one thread, SIMD), with these libraries inside it:
 | [KISS FFT](https://github.com/mborgerding/kissfft) | Mark Borgerding | BSD-3-Clause ([text](licenses/kissfft.txt)) |
 | [utf8proc](https://github.com/JuliaStrings/utf8proc) | the utf8proc authors | MIT ([text](licenses/utf8proc.txt)) |
 
-- `engine/sherpa-onnx-asr.js` is sherpa-onnx's own JavaScript wrapper (Apache-2.0);
-- `engine/sherpa-onnx-punct.js` is NowCaption's wrapper for its punctuation functions (MIT).
+- `engine/sherpa-onnx-asr.js` is sherpa-onnx's own JavaScript wrapper (Apache-2.0)
+- `engine/sherpa-onnx-punct.js` is NowCaption's wrapper for its punctuation functions (MIT)
 
 ## Font
 
