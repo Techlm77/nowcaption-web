@@ -15,9 +15,11 @@ Please don't open a public issue for a security problem. Instead:
 
 Only you and the maintainer can see the report.
 
+No GitHub account? Email [techlm77@nowcaption.co.uk](mailto:techlm77@nowcaption.co.uk) with "Security" in the subject.
+
 ## What happens next
 
-NowCaption Web is maintained by one person. You can expect a first reply within a week. If the problem is confirmed,
+NowCaption Web is maintained by one person. You can usually expect a first reply within a week. If the problem is confirmed,
 I'll fix it on the site, keep you up to date in the report, and publish an advisory once the fix is out, with credit to
 you if you'd like it.
 
