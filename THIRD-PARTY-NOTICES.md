@@ -3,6 +3,11 @@
 NowCaption Web's own code is MIT licensed ([LICENSE](LICENSE)). The site also uses the models,
 libraries and font below, each under its own licence; the full texts are in [licenses/](licenses/).
 
+- [Speech models](#speech-models)
+- [The speech engine](#the-speech-engine)
+- [Font](#font)
+- [Profanity filter lists](#profanity-filter-lists)
+
 ## Speech models
 
 The browser downloads these once from [huggingface.co/Techlm77/nowcaption-models](https://huggingface.co/Techlm77/nowcaption-models),
@@ -34,8 +39,8 @@ compiled to WebAssembly (one thread, SIMD), with these libraries inside it:
 | [KISS FFT](https://github.com/mborgerding/kissfft) | Mark Borgerding | BSD-3-Clause ([text](licenses/kissfft.txt)) |
 | [utf8proc](https://github.com/JuliaStrings/utf8proc) | the utf8proc authors | MIT ([text](licenses/utf8proc.txt)) |
 
-`engine/sherpa-onnx-asr.js` is sherpa-onnx's own JavaScript wrapper (Apache-2.0);
-`engine/sherpa-onnx-punct.js` is NowCaption's wrapper for its punctuation functions (MIT).
+- `engine/sherpa-onnx-asr.js` is sherpa-onnx's own JavaScript wrapper (Apache-2.0);
+- `engine/sherpa-onnx-punct.js` is NowCaption's wrapper for its punctuation functions (MIT).
 
 ## Font
 
