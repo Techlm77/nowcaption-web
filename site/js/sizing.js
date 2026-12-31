@@ -14,7 +14,7 @@ const LINE_EM = 1.22;     // the captions' line height (app.css --cap-lh)
 const fitted = new Set();
 
 // The line height of these captions and the room above their top line, in em (app.css): 1.22 and none,
-// except Vietnamese, which needs both for its capitals with two marks (Ỗ, Ẫ).
+// except Vietnamese (its capitals with two marks: Ỗ, Ẫ) and Hindi (marks above and below: कीं, हूँ).
 function captionLines(text) {
   const style = text.ownerDocument.defaultView.getComputedStyle(text);
   return {lh: parseFloat(style.getPropertyValue('--cap-lh')) || LINE_EM,
@@ -48,7 +48,7 @@ function fitCaptions(box) {
     probe.textContent = 'Hg';
     box.append(probe);  // beside the captions, not in them: their text stays only the captions
   }
-  probe.style.lineHeight = lh === LINE_EM ? '' : String(lh);  // Vietnamese's own line height
+  probe.style.lineHeight = lh === LINE_EM ? '' : String(lh);  // Vietnamese's and Hindi's own line height
   const line = probe.getBoundingClientRect().height || size * lh;
   // the room above the top line, px (app.css padding-top), with the 1px that --cap-maxh takes off the top line
   const above = room && room * parseFloat(size.toFixed(1)) + 1;

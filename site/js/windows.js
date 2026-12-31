@@ -122,7 +122,7 @@ function mirrorCaption(c) {
     setGaps(m.live, m.growing, c);  // no spaces between the parts of Chinese
     if (m.text.lang !== els.captionText.lang) {
       m.text.lang = els.captionText.lang;
-      fitCaptions(m.box);  // Vietnamese has its own line height (app.css, sizing.js)
+      fitCaptions(m.box);  // Vietnamese and Hindi have their own line height (app.css, sizing.js)
     }
     Direction.apply(m.text, els.captionText.dir === 'rtl');  // right to left as the main captions (renderCaption)
   }

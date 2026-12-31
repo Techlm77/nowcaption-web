@@ -65,7 +65,7 @@ function renderLanguages() {
   const lang = HTML_LANG[settings.lang] || settings.lang;
   if (els.captionText.lang !== lang) {
     els.captionText.lang = lang;
-    fitAll();  // Vietnamese has its own line height (app.css, sizing.js)
+    fitAll();  // Vietnamese and Hindi have their own line height (app.css, sizing.js)
   }
   els.transcriptList.lang = lang;
   // Display settings: the languages kept on this computer, each can be removed to free the space

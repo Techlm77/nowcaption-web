@@ -53,7 +53,7 @@
   --cap-size: 48px;          /* set by app.js from the caption area's size (fitCaptions) */
   --cap-lines: 3;
   --cap-lh: 1.22;
-  --cap-room: 0;             /* room above the top line, in em (only Vietnamese has any, below) */
+  --cap-room: 0;             /* room above the top line, in em (Vietnamese and Hindi have some, below) */
   --cap-weight: 600;
   --cap-align: start;        /* left, or right for captions that read right to left */
   --cap-transform: none;
@@ -183,6 +183,18 @@ button.primary[disabled] { opacity: .55; cursor: default; filter: none; }
   --cap-lh: 1.55;
   --cap-room: .08;
   padding-top: calc(1em * var(--cap-room) + 1px);
+}
+/* Hindi: Devanagari rises 0.91em above the baseline (े ि ी ँ, the र् above a letter) and falls up to 0.42em below
+   it (हूँ, बहुत, ट्टू): 1.33em of ink in a 1.22 line. The last line's lower marks were cut, the tails of the hidden
+   line showed above the top line, and the top line's upper marks could lose a pixel. The lines are further
+   apart, as in Vietnamese, but here it is the room below that is short: most fonts put the baseline low in the
+   line. The padding below is room for the last line's lower marks; --cap-maxh counts it (border-box), so the top
+   edge moves down by as much, to between the hidden line's tails and the top line's marks. */
+.caption-text[lang|="hi"] {
+  --cap-lh: 1.55;
+  --cap-room: .02;
+  padding-top: calc(1em * var(--cap-room) + 1px);
+  padding-bottom: .15em;
 }
 /* as large as fits: the chosen lines fill the height, but never more than about 36 letters a line,
    so a wide screen does not make lines too long to follow */
